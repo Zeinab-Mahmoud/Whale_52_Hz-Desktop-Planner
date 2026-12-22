@@ -1,0 +1,7 @@
+
+[Main] app.isPackaged: true
+[Main] app.getPath("exe"): C:\Users\Zeinab Mahmoud\OneDrive\Desktop\52Hz Desktop Planner\release\win-unpacked\52Hz Desktop Planner.exe
+[Main] process.argv: [
+  'C:\\Users\\Zeinab Mahmoud\\OneDrive\\Desktop\\52Hz Desktop Planner\\release\\win-unpacked\\52Hz Desktop Planner.exe'
+]
+[Main] Enabling auto-start for production build
