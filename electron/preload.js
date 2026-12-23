@@ -38,6 +38,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('shell:autoCollapse', handler);
     return () => ipcRenderer.removeListener('shell:autoCollapse', handler);
   },
+  requestCollapse: (reason) => {
+    ipcRenderer.send('shell:requestCollapse', { reason: reason || 'renderer request' });
+  },
   shellResize: (expanded, height) => {
     ipcRenderer.send('shell:resize', { expanded: !!expanded, height: height || 0 });
   },

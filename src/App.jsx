@@ -200,6 +200,42 @@ function App() {
     };
   }, []);
 
+  // Fallback trigger: a frameless window that never took focus never emits
+  // 'blur', so also poll document.hasFocus(). Collapse after two misses in a
+  // row (~1.2s) so a native dialog or a quick alt-tab doesn't collapse it.
+  useEffect(() => {
+    if (shellMode !== 'expanded') return undefined;
+    const api = window.electronAPI;
+    const startedAt = Date.now();
+    let misses = 0;
+    let sawFocus = false;
+    const id = window.setInterval(() => {
+      if (typeof document.hasFocus === 'function' && document.hasFocus()) {
+        sawFocus = true;
+        misses = 0;
+        return;
+      }
+      if (!sawFocus) {
+        // Give the window a moment to take focus after expanding. If it never
+        // reports focus, this document can't be trusted to report it either.
+        if (Date.now() - startedAt < 3000) return;
+        window.clearInterval(id);
+        console.log('[renderer] no focus reported after expanding; relying on the blur event');
+        return;
+      }
+      misses += 1;
+      if (misses < 2) return;
+      misses = 0;
+      if (api && typeof api.requestCollapse === 'function') {
+        api.requestCollapse('focus poll');
+      } else {
+        setShellMode('collapsed');
+        setSettingsOpen(false);
+      }
+    }, 600);
+    return () => window.clearInterval(id);
+  }, [shellMode]);
+
   useEffect(() => {
     saveSettings({ alarmSoundPath });
     if (window.electronAPI && typeof window.electronAPI.syncAlarmSound === 'function') {

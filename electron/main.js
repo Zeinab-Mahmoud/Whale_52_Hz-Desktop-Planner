@@ -10,6 +10,7 @@ let tray = null;
 let isQuitting = false;
 let previewWindow = null;
 let nativeDialogOpen = false;
+let shellExpanded = false;
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err);
@@ -126,7 +127,9 @@ if (!gotTheLock) {
     // another app). Skipped while a native dialog or the alarm window is up.
     mainWindow.on('blur', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (!shellExpanded) return;
       if (nativeDialogOpen || isAlarmVisible()) return;
+      console.log('[Main] auto-collapse: blur event');
       mainWindow.webContents.send('shell:autoCollapse');
     });
   }
@@ -334,7 +337,9 @@ if (!gotTheLock) {
 
     ipcMain.on('shell:resize', (event, payload) => {
       if (!payload) return;
+      if (!mainWindow || mainWindow.isDestroyed()) return;
       if (!payload.expanded) {
+        shellExpanded = false;
         anchorResize(COLLAPSED_SIZE, COLLAPSED_SIZE);
         return;
       }
@@ -342,6 +347,26 @@ if (!gotTheLock) {
       const maxH = Math.max(200, wa.height - 40);
       const h = Math.min(Math.max(180, payload.height || 480), maxH);
       anchorResize(PANEL_WIDTH, h);
+      // A frameless window that never took focus never emits 'blur', so take
+      // focus explicitly on the collapsed -> expanded transition.
+      if (!shellExpanded) {
+        shellExpanded = true;
+        if (!mainWindow.isVisible()) mainWindow.show();
+        mainWindow.focus();
+        setTimeout(() => {
+          if (!mainWindow || mainWindow.isDestroyed()) return;
+          console.log(`[Main] expanded: focus requested, isFocused=${mainWindow.isFocused()}`);
+        }, 150);
+      }
+    });
+
+    // Fallback trigger from the renderer's focus poll. The guards live here so
+    // both triggers obey the same rules (native dialog / alarm window).
+    ipcMain.on('shell:requestCollapse', (event, payload) => {
+      if (!mainWindow || mainWindow.isDestroyed() || !shellExpanded) return;
+      if (nativeDialogOpen || isAlarmVisible()) return;
+      console.log(`[Main] auto-collapse: ${(payload && payload.reason) || 'renderer request'}`);
+      mainWindow.webContents.send('shell:autoCollapse');
     });
 
     ipcMain.on('shell:moveBy', (event, payload) => {
