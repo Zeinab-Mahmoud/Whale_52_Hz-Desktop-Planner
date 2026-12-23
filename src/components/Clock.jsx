@@ -1,45 +1,32 @@
 import { useState, useEffect } from 'react';
 
-const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
 
 function Clock() {
-  const [time, setTime] = useState(new Date());
+  const [now, setNow] = useState(new Date());
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTime(new Date());
-    }, 1000);
-
+    const interval = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(interval);
   }, []);
 
-  const formatTime = (date) => {
-    let hours = date.getHours();
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    return `${hours}:${minutes} ${ampm}`;
-  };
+  let hours = now.getHours();
+  const minutes = now.getMinutes().toString().padStart(2, '0');
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  const timeString = `${hours}:${minutes}`;
 
-  const formatDate = (date) => {
-    const month = MONTHS[date.getMonth()];
-    const day = date.getDate();
-    const year = date.getFullYear();
-    return `${month} ${day}, ${year}`;
-  };
-
-  const dayName = DAYS[time.getDay()];
-  const timeString = formatTime(time);
-  const dateString = formatDate(time);
+  const dateString = `${AR_DAYS[now.getDay()]} ${now.getDate()} ${AR_MONTHS[now.getMonth()]}`;
 
   return (
-    <div className="clock">
-      <div className="clock-day">{dayName}</div>
-      <div className="clock-time">{timeString}</div>
-      <div className="clock-date">{dateString}</div>
-    </div>
+    <>
+      <div className="tile-time">{timeString}</div>
+      <div className="tile-date">{dateString}</div>
+    </>
   );
 }
 

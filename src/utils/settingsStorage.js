@@ -2,6 +2,7 @@ const SETTINGS_KEY = '52hz-settings';
 
 const DEFAULT_SETTINGS = {
   alarmSoundPath: null,
+  theme: 'dark',
 };
 
 export function loadSettings() {
@@ -17,7 +18,8 @@ export function loadSettings() {
 
 export function saveSettings(settings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...DEFAULT_SETTINGS, ...settings }));
+    const current = loadSettings();
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, ...settings }));
   } catch (err) {
     console.warn('Failed to save settings:', err);
   }

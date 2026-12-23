@@ -46,11 +46,26 @@ if (!gotTheLock) {
     }
   }
 
+  const COLLAPSED_SIZE = 236;
+  const PANEL_WIDTH = 392;
+
+  function anchorResize(width, height) {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const bounds = mainWindow.getBounds();
+    const right = bounds.x + bounds.width;
+    mainWindow.setBounds({
+      x: right - width,
+      y: bounds.y,
+      width,
+      height,
+    });
+  }
+
   function createWindow() {
     const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize;
 
-    const windowWidth = 780;
-    const windowHeight = 800;
+    const windowWidth = COLLAPSED_SIZE;
+    const windowHeight = COLLAPSED_SIZE;
 
     const winX = screenWidth - windowWidth - 20;
     const winY = 20;
@@ -303,6 +318,24 @@ if (!gotTheLock) {
 
     ipcMain.on('alarm:syncSound', (event, filePath) => {
       setAlarmSound(filePath);
+    });
+
+    ipcMain.on('shell:resize', (event, payload) => {
+      if (!payload) return;
+      if (!payload.expanded) {
+        anchorResize(COLLAPSED_SIZE, COLLAPSED_SIZE);
+        return;
+      }
+      const wa = screen.getPrimaryDisplay().workArea;
+      const maxH = Math.max(200, wa.height - 40);
+      const h = Math.min(Math.max(180, payload.height || 480), maxH);
+      anchorResize(PANEL_WIDTH, h);
+    });
+
+    ipcMain.on('shell:moveBy', (event, payload) => {
+      if (!mainWindow || mainWindow.isDestroyed() || !payload) return;
+      const b = mainWindow.getBounds();
+      mainWindow.setPosition(b.x + (payload.dx || 0), b.y + (payload.dy || 0));
     });
   });
 

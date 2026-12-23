@@ -1,17 +1,20 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Plus, Flag, Repeat, Settings } from 'lucide-react';
+import { Plus, Flag, Repeat, Settings, Sun, Moon, Minimize2 } from 'lucide-react';
 import Clock from './components/Clock';
 import Section from './components/Section';
 import AddSection from './components/AddSection';
 import WeeklyPlanner from './components/WeeklyPlanner';
 import SearchFilter from './components/SearchFilter';
 import SettingsPanel from './components/SettingsPanel';
+import TaskItem from './components/TaskItem';
+import Notes from './components/Notes';
 import useTasks from './hooks/useTasks';
-import { isToday, formatDateLong, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
+import { isToday, getTodayKey, formatDateLong, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
 import { isTaskOverdue } from './utils/reminderManager';
 import { formatTimeDisplay } from './utils/timeUtils';
 import { collectTags, taskHasAllTags } from './utils/tagUtils';
 import { loadSettings, saveSettings } from './utils/settingsStorage';
+import { loadNotes } from './utils/notesStorage';
 
 const DEFAULT_FILTERS = {
   status: 'all',
@@ -22,7 +25,8 @@ const DEFAULT_FILTERS = {
 };
 
 function App() {
-  const [activeView, setActiveView] = useState('today');
+  const [shellMode, setShellMode] = useState('collapsed');
+  const [activeTab, setActiveTab] = useState('today');
   const [focusTaskInputSectionId, setFocusTaskInputSectionId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -34,7 +38,12 @@ function App() {
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alarmSoundPath, setAlarmSoundPath] = useState(() => loadSettings().alarmSoundPath);
+  const [theme, setTheme] = useState(() => (loadSettings().theme === 'light' ? 'light' : 'dark'));
+  const [notes, setNotes] = useState(() => loadNotes());
   const settingsWrapRef = useRef(null);
+  const shellRef = useRef(null);
+  const lastSentHeight = useRef(0);
+  const tileDragRef = useRef(null);
 
   const {
     selectedDaySections,
@@ -73,15 +82,23 @@ function App() {
   const isViewingToday = isToday(selectedDateKey);
   const dateLabel = isViewingToday ? 'TODAY' : formatDateLong(selectedDate);
 
-  const overdueToday = isViewingToday ? overdueTasks.length : 0;
-  const remainingToday = Math.max(0, selectedTotalCount - selectedCompletedCount - overdueToday);
-  const progressPercent = selectedTotalCount > 0
-    ? Math.round((selectedCompletedCount / selectedTotalCount) * 100) : 0;
-
   const tomorrowCount = upcomingTasks.filter((t) => isTomorrow(t.date)).length;
   const laterCount = upcomingTasks.length - tomorrowCount;
 
   const availableTags = useMemo(() => collectTags(allTasks), [allTasks]);
+
+  // --- Collapsed tile data (always the real today, regardless of selected date) ---
+  const tileTasks = isViewingToday ? selectedDayTasks : getTasksForDate(getTodayKey());
+  const tileTotal = tileTasks.length;
+  const tileDone = tileTasks.filter((t) => t.completed).length;
+  const tilePercent = tileTotal > 0 ? Math.round((tileDone / tileTotal) * 100) : 0;
+  const nextTask = useMemo(() => {
+    const open = tileTasks.filter((t) => !t.completed);
+    if (open.length === 0) return null;
+    const timed = open.filter((t) => t.time).sort((a, b) => a.time.localeCompare(b.time));
+    return timed[0] || open[0];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tileTasks]);
 
   const matchesSearch = useCallback((task) => {
     if (!searchQuery) return true;
@@ -132,7 +149,6 @@ function App() {
 
   const filteredSectionsForToday = useMemo(() => {
     if (!hasActiveFilters) return selectedDaySections;
-    const taskIds = new Set(filteredSelectedDayTasks.map((t) => t.id));
     return selectedDaySections.filter((section) => {
       return filteredSelectedDayTasks.some((t) => t.sectionId === section.id);
     });
@@ -148,6 +164,7 @@ function App() {
       const timer = setTimeout(() => setFocusTaskInputSectionId(null), 500);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [focusTaskInputSectionId]);
 
   useEffect(() => {
@@ -163,6 +180,74 @@ function App() {
     }
   }, [alarmSoundPath]);
 
+  // Theme: apply the class + persist the choice (saved before first paint by index.html).
+  useEffect(() => {
+    document.documentElement.className = theme;
+    saveSettings({ theme });
+  }, [theme]);
+
+  // Shell sizing: collapsed is a fixed 236x236 tile; expanded follows content height.
+  useEffect(() => {
+    const api = window.electronAPI;
+    if (!api || typeof api.shellResize !== 'function') return undefined;
+    if (shellMode !== 'expanded') {
+      lastSentHeight.current = 0;
+      api.shellResize(false, 0);
+      return undefined;
+    }
+    const el = shellRef.current;
+    if (!el) return undefined;
+    const send = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (!h || h === lastSentHeight.current) return;
+      lastSentHeight.current = h;
+      api.shellResize(true, h);
+    };
+    send();
+    const ro = new ResizeObserver(send);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shellMode]);
+
+  // Collapsed tile: click expands, drag (with a small threshold) moves the window.
+  const handleTileMouseDown = (e) => {
+    if (e.button !== 0) return;
+    tileDragRef.current = { x: e.screenX, y: e.screenY, moved: false };
+  };
+
+  const handleTileMouseMove = (e) => {
+    const d = tileDragRef.current;
+    if (!d) return;
+    const dx = e.screenX - d.x;
+    const dy = e.screenY - d.y;
+    if (!d.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+    d.moved = true;
+    d.x = e.screenX;
+    d.y = e.screenY;
+    if (window.electronAPI && typeof window.electronAPI.shellMoveBy === 'function') {
+      window.electronAPI.shellMoveBy(dx, dy);
+    }
+  };
+
+  const handleTileMouseUp = () => {
+    const d = tileDragRef.current;
+    tileDragRef.current = null;
+    if (d && !d.moved) setShellMode('expanded');
+  };
+
+  const handleTileMouseLeave = () => {
+    tileDragRef.current = null;
+  };
+
+  const selectTab = (tab) => {
+    if (tab === 'today') selectDate(new Date());
+    setActiveTab(tab);
+  };
+
+  const toggleTheme = () => {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  };
+
   const upcomingByDate = {};
   upcomingTasks.forEach((task) => {
     if (!upcomingByDate[task.date]) {
@@ -175,295 +260,383 @@ function App() {
     return allSections.find((s) => s.id === task.sectionId);
   };
 
-  return (
-    <div className="widget" id="drag-region">
-      <Clock />
-      <div className="divider"></div>
+  const tabTitle =
+    activeTab === 'today'
+      ? (isViewingToday ? 'النهاردة' : dateLabel)
+      : activeTab === 'week'
+        ? 'الأسبوع'
+        : activeTab === 'overdue'
+          ? 'متأخر'
+          : 'ملاحظات';
 
-      <div className="task-area">
-        <div className="view-tabs">
-          <button
-            className={`view-tab ${activeView === 'today' && isViewingToday ? 'active' : ''}`}
-            onClick={() => { selectDate(new Date()); setActiveView('today'); }}
-          >
-            Today
-            {overdueTasks.length > 0 && (
-              <span className="view-tab-badge overdue">{overdueTasks.length}</span>
-            )}
-          </button>
-          <button
-            className={`view-tab ${activeView === 'upcoming' ? 'active' : ''}`}
-            onClick={() => setActiveView('upcoming')}
-          >
-            Upcoming
-            {upcomingTasks.length > 0 && (
-              <span className="view-tab-badge">{upcomingTasks.length}</span>
-            )}
-          </button>
-          <button
-            className={`view-tab ${activeView === 'weekly' ? 'active' : ''}`}
-            onClick={() => setActiveView('weekly')}
-          >
-            Weekly
-          </button>
-          <button
-            className="test-alarm-btn"
-            title="Test the alarm window and sound"
-            onClick={() => {
-              if (window.electronAPI) window.electronAPI.testAlarm();
-            }}
-          >
-            Test Alarm
-          </button>
-          <div className="settings-wrap" ref={settingsWrapRef}>
-            <button
-              className={`settings-icon-btn ${settingsOpen ? 'active' : ''}`}
-              title="Settings"
-              onClick={() => setSettingsOpen((o) => !o)}
-            >
-              <Settings size={13} strokeWidth={2} />
-            </button>
-            <SettingsPanel
-              open={settingsOpen}
-              soundPath={alarmSoundPath}
-              onSoundChange={setAlarmSoundPath}
-              onClose={() => setSettingsOpen(false)}
-              wrapRef={settingsWrapRef}
-            />
+  const tabCount =
+    activeTab === 'today'
+      ? `${selectedCompletedCount} من ${selectedTotalCount}`
+      : activeTab === 'week'
+        ? `${weekCompletedTotal} من ${weekTaskTotal}`
+        : activeTab === 'overdue'
+          ? `${overdueTasks.length}`
+          : `${notes.length}`;
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setFilters({ ...DEFAULT_FILTERS, tags: [] });
+  };
+
+  return (
+    <div className="shell" ref={shellRef}>
+      {shellMode === 'collapsed' ? (
+        <div
+          className="tile"
+          role="button"
+          tabIndex={0}
+          title="افتح اللوحة"
+          onMouseDown={handleTileMouseDown}
+          onMouseMove={handleTileMouseMove}
+          onMouseUp={handleTileMouseUp}
+          onMouseLeave={handleTileMouseLeave}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setShellMode('expanded');
+            }
+          }}
+        >
+          <div className="tile-head">
+            <Clock />
+          </div>
+          <div className="tile-progress">
+            <div className="tile-count">
+              النهاردة {tileDone} من {tileTotal}
+            </div>
+            <div className="bar">
+              <i style={{ width: `${tilePercent}%` }} />
+            </div>
+          </div>
+          <div className="tile-next">
+            <span>الجاية</span>
+            {nextTask
+              ? nextTask.title
+              : tileTotal > 0
+                ? 'كل حاجة خلصت ✨'
+                : 'مفيش مهام النهاردة'}
           </div>
         </div>
+      ) : (
+        <div className="panel">
+          <header className="panel-top">
+            <div className="panel-heading">
+              <div className="panel-t">{tabTitle}</div>
+              <div className="panel-d">{tabCount}</div>
+            </div>
+            <div className="panel-controls">
+              <button
+                type="button"
+                className="panel-icon-btn"
+                title="طوي اللوحة"
+                onClick={() => setShellMode('collapsed')}
+              >
+                <Minimize2 size={13} strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                className="panel-icon-btn theme-toggle"
+                title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الغامق'}
+                onClick={toggleTheme}
+              >
+                {theme === 'dark' ? <Sun size={13} strokeWidth={2} /> : <Moon size={13} strokeWidth={2} />}
+              </button>
+              <button
+                type="button"
+                className="test-alarm-btn"
+                title="Test the alarm window and sound"
+                onClick={() => {
+                  if (window.electronAPI) window.electronAPI.testAlarm();
+                }}
+              >
+                Test Alarm
+              </button>
+              <div className="settings-wrap" ref={settingsWrapRef}>
+                <button
+                  type="button"
+                  className={`settings-icon-btn ${settingsOpen ? 'active' : ''}`}
+                  title="Settings"
+                  onClick={() => setSettingsOpen((o) => !o)}
+                >
+                  <Settings size={13} strokeWidth={2} />
+                </button>
+                <SettingsPanel
+                  open={settingsOpen}
+                  soundPath={alarmSoundPath}
+                  onSoundChange={setAlarmSoundPath}
+                  onClose={() => setSettingsOpen(false)}
+                  wrapRef={settingsWrapRef}
+                />
+              </div>
+            </div>
+          </header>
 
-        {activeView === 'today' && (
-          <>
-            {isViewingToday ? (
-              <div className="daily-summary">
-                <div className="daily-summary-date">
-                  {formatDateLong(selectedDate)}
-                </div>
-                <div className="daily-summary-stats">
-                  <span className="daily-stat">
-                    <span className="daily-stat-num">{selectedTotalCount}</span> Tasks
-                  </span>
-                  <span className="daily-stat">
-                    <span className="daily-stat-num">{selectedCompletedCount}</span> Completed
-                  </span>
-                  <span className="daily-stat">
-                    <span className="daily-stat-num">{remainingToday}</span> Remaining
-                  </span>
-                  {overdueToday > 0 && (
-                    <span className="daily-stat overdue">
-                      <span className="daily-stat-num">{overdueToday}</span> Overdue
+          <nav className="tabs">
+            <button
+              type="button"
+              className={`tab ${activeTab === 'today' ? 'on' : ''}`}
+              onClick={() => selectTab('today')}
+            >
+              النهاردة
+            </button>
+            <button
+              type="button"
+              className={`tab ${activeTab === 'week' ? 'on' : ''}`}
+              onClick={() => setActiveTab('week')}
+            >
+              الأسبوع
+            </button>
+            <button
+              type="button"
+              className={`tab ${activeTab === 'overdue' ? 'on' : ''}`}
+              onClick={() => setActiveTab('overdue')}
+            >
+              متأخر{overdueTasks.length > 0 ? ` ${overdueTasks.length}` : ''}
+            </button>
+            <button
+              type="button"
+              className={`tab ${activeTab === 'notes' ? 'on' : ''}`}
+              onClick={() => setActiveTab('notes')}
+            >
+              ملاحظات
+            </button>
+          </nav>
+
+          <div className="panel-body">
+            {activeTab === 'today' && (
+              <>
+                {!isViewingToday && (
+                  <div className="task-header">
+                    <span className="task-label">{dateLabel}</span>
+                    <span className="task-count">
+                      &middot; {selectedCompletedCount}/{selectedTotalCount}
                     </span>
+                  </div>
+                )}
+
+                <SearchFilter
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  filters={filters}
+                  onFilterChange={setFilters}
+                  sections={allSections}
+                  tags={availableTags}
+                  onClearAll={clearFilters}
+                />
+
+                <div className="sections-container">
+                  {selectedDaySections.length === 0 ? (
+                    isViewingToday ? (
+                      <div className="empty-state">
+                        <span className="empty-state-text">No tasks for today</span>
+                        <span className="empty-state-sub">Your day is clear ✨</span>
+                        <button className="empty-add-task-btn" onClick={handleEmptyAddTask}>
+                          <Plus size={13} strokeWidth={2} />
+                          Add Task
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="empty-state">
+                        <span>No sections for this day</span>
+                      </div>
+                    )
+                  ) : hasActiveFilters && filteredSelectedDayTasks.length === 0 ? (
+                    <div className="empty-state">
+                      <span className="empty-state-text">No matching tasks</span>
+                      <button className="empty-add-task-btn" onClick={clearFilters}>
+                        Clear Filters
+                      </button>
+                    </div>
+                  ) : (
+                    (hasActiveFilters ? filteredSectionsForToday : selectedDaySections).map((section) => (
+                      <Section
+                        key={section.id}
+                        section={section}
+                        tasks={
+                          hasActiveFilters
+                            ? filteredSelectedDayTasks.filter((t) => t.sectionId === section.id)
+                            : getTasksForSection(section.id)
+                        }
+                        onToggle={toggleTask}
+                        onDelete={deleteTask}
+                        onEdit={editTask}
+                        onMoveTask={moveTask}
+                        onAddTask={addTask}
+                        onEditSection={editSection}
+                        onDeleteSection={deleteSection}
+                        focusTaskInput={section.id === focusTaskInputSectionId}
+                      />
+                    ))
                   )}
                 </div>
-                <div className="daily-progress">
-                  <div className="daily-progress-bar">
-                    <div
-                      className="daily-progress-fill"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                  <span className="daily-progress-text">{progressPercent}%</span>
-                </div>
-              </div>
-            ) : (
-              <div className="task-header">
-                <span className="task-label">{dateLabel}</span>
-                <span className="task-count">
-                  &middot; {selectedCompletedCount}/{selectedTotalCount}
-                </span>
-              </div>
+
+                <AddSection onAdd={addSection} dateKey={selectedDateKey} />
+              </>
             )}
 
-            <SearchFilter
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              filters={filters}
-              onFilterChange={setFilters}
-              sections={allSections}
-              tags={availableTags}
-              onClearAll={() => {
-                setSearchQuery('');
-                setFilters({ ...DEFAULT_FILTERS, tags: [] });
-              }}
-            />
+            {activeTab === 'week' && (
+              <>
+                <WeeklyPlanner
+                  weekDays={weekDays}
+                  weekStats={weekStats}
+                  selectedDateKey={selectedDateKey}
+                  weekCompletedTotal={weekCompletedTotal}
+                  weekTaskTotal={weekTaskTotal}
+                  weekOverdueTotal={weekOverdueTotal}
+                  weekRemainingTotal={weekRemainingTotal}
+                  isCurrentWeek={isCurrentWeek}
+                  getTasksForDate={getTasksForDate}
+                  onToggle={toggleTask}
+                  onDelete={deleteTask}
+                  onEdit={editTask}
+                  onSelectDate={(date) => {
+                    selectDate(date);
+                    setActiveTab('today');
+                  }}
+                  onPrevWeek={goToPreviousWeek}
+                  onNextWeek={goToNextWeek}
+                  onThisWeek={goToCurrentWeek}
+                />
 
-            <div className="sections-container">
-              {selectedDaySections.length === 0 ? (
-                isViewingToday ? (
-                  <div className="empty-state">
-                    <span className="empty-state-text">No tasks for today</span>
-                    <span className="empty-state-sub">Your day is clear ✨</span>
-                    <button className="empty-add-task-btn" onClick={handleEmptyAddTask}>
-                      <Plus size={13} strokeWidth={2} />
-                      Add Task
-                    </button>
-                  </div>
-                ) : (
-                  <div className="empty-state">
-                    <span>No sections for this day</span>
-                  </div>
-                )
-              ) : hasActiveFilters && filteredSelectedDayTasks.length === 0 ? (
-                <div className="empty-state">
-                  <span className="empty-state-text">No matching tasks</span>
-                  <button className="empty-add-task-btn" onClick={() => {
-                    setSearchQuery('');
-                    setFilters({ ...DEFAULT_FILTERS, tags: [] });
-                  }}>
-                    Clear Filters
-                  </button>
-                </div>
-              ) : (
-                (hasActiveFilters ? filteredSectionsForToday : selectedDaySections).map((section) => (
-                  <Section
-                    key={section.id}
-                    section={section}
-                    tasks={hasActiveFilters
-                      ? filteredSelectedDayTasks.filter((t) => t.sectionId === section.id)
-                      : getTasksForSection(section.id)}
-                    onToggle={toggleTask}
-                    onDelete={deleteTask}
-                    onEdit={editTask}
-                    onMoveTask={moveTask}
-                    onAddTask={addTask}
-                    onEditSection={editSection}
-                    onDeleteSection={deleteSection}
-                    focusTaskInput={section.id === focusTaskInputSectionId}
-                  />
-                ))
-              )}
-            </div>
-
-            <AddSection onAdd={addSection} dateKey={selectedDateKey} />
-          </>
-        )}
-
-        {activeView === 'upcoming' && (
-          <>
-            <div className="upcoming-summary">
-              <div className="upcoming-summary-title">UPCOMING</div>
-              <div className="upcoming-summary-stats">
-                <span className="upcoming-stat">
-                  <span className="upcoming-stat-num">{upcomingTasks.length}</span> Upcoming
-                </span>
-                {tomorrowCount > 0 && (
-                  <span className="upcoming-stat">
-                    <span className="upcoming-stat-num">{tomorrowCount}</span> Tomorrow
-                  </span>
-                )}
-                {laterCount > 0 && (
-                  <span className="upcoming-stat">
-                    <span className="upcoming-stat-num">{laterCount}</span> Later
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <SearchFilter
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              filters={filters}
-              onFilterChange={setFilters}
-              sections={allSections}
-              tags={availableTags}
-              onClearAll={() => {
-                setSearchQuery('');
-                setFilters({ ...DEFAULT_FILTERS, tags: [] });
-              }}
-            />
-
-            <div className="sections-container">
-              {upcomingTasks.length === 0 ? (
-                <div className="empty-state">
-                  <span className="empty-state-text">No upcoming tasks</span>
-                  <span className="empty-state-sub">You're all caught up ✨</span>
-                </div>
-              ) : hasActiveFilters && filteredUpcomingTasks.length === 0 ? (
-                <div className="empty-state">
-                  <span className="empty-state-text">No matching tasks</span>
-                  <button className="empty-add-task-btn" onClick={() => {
-                    setSearchQuery('');
-                    setFilters({ ...DEFAULT_FILTERS, tags: [] });
-                  }}>
-                    Clear Filters
-                  </button>
-                </div>
-              ) : (
-                Object.entries(hasActiveFilters ? filteredUpcomingByDate : upcomingByDate).map(([dateKey, tasks]) => (
-                  <div key={dateKey} className="upcoming-date-group">
-                    <div className="upcoming-date-header">
-                      <span className="upcoming-date-label">{formatUpcomingDate(dateKey)}</span>
-                      <span className="upcoming-date-count">{tasks.length} tasks</span>
-                    </div>
-                    {tasks.map((task) => (
-                      <div
-                        key={task.id}
-                        className={`upcoming-task ${isTaskOverdue(task) ? 'overdue' : ''}`}
-                      >
-                        <span className="upcoming-task-title">{task.title}</span>
-                        {task.tags && task.tags.length > 0 && (
-                          <span className="task-tags">
-                            {task.tags.map((tag) => (
-                              <span key={tag} className="task-tag" title={`Tag: ${tag}`}>
-                                {tag}
-                              </span>
-                            ))}
+                <div className="after-block">
+                  <div className="after-head">
+                    <h4 className="after-title">بعد كده</h4>
+                    <div className="upcoming-summary">
+                      <div className="upcoming-summary-stats">
+                        <span className="upcoming-stat">
+                          <span className="upcoming-stat-num">{upcomingTasks.length}</span> Upcoming
+                        </span>
+                        {tomorrowCount > 0 && (
+                          <span className="upcoming-stat">
+                            <span className="upcoming-stat-num">{tomorrowCount}</span> Tomorrow
                           </span>
                         )}
-                        {task.recurrence && task.recurrence.type !== 'none' && (
-                          <span className={`upcoming-task-recurrence recurrence-${task.recurrence.type}`} title={`Repeats: ${task.recurrence.type}`}>
-                            <Repeat size={9} strokeWidth={2} />
-                          </span>
-                        )}
-                        {task.priority && task.priority !== 'none' && (
-                          <span className={`upcoming-task-priority priority-${task.priority}`} title={`Priority: ${task.priority}`}>
-                            <Flag size={9} strokeWidth={2} />
-                          </span>
-                        )}
-                        {task.time && (
-                          <span className="upcoming-task-time">{formatTimeDisplay(task.time)}</span>
-                        )}
-                        {getSectionForTask(task) && (
-                          <span className="upcoming-task-section">
-                            {getSectionForTask(task).title}
+                        {laterCount > 0 && (
+                          <span className="upcoming-stat">
+                            <span className="upcoming-stat-num">{laterCount}</span> Later
                           </span>
                         )}
                       </div>
+                    </div>
+                  </div>
+
+                  <SearchFilter
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    filters={filters}
+                    onFilterChange={setFilters}
+                    sections={allSections}
+                    tags={availableTags}
+                    onClearAll={clearFilters}
+                  />
+
+                  <div className="sections-container">
+                    {upcomingTasks.length === 0 ? (
+                      <div className="empty-state">
+                        <span className="empty-state-text">No upcoming tasks</span>
+                        <span className="empty-state-sub">You're all caught up ✨</span>
+                      </div>
+                    ) : hasActiveFilters && filteredUpcomingTasks.length === 0 ? (
+                      <div className="empty-state">
+                        <span className="empty-state-text">No matching tasks</span>
+                        <button className="empty-add-task-btn" onClick={clearFilters}>
+                          Clear Filters
+                        </button>
+                      </div>
+                    ) : (
+                      Object.entries(hasActiveFilters ? filteredUpcomingByDate : upcomingByDate).map(
+                        ([dateKey, tasks]) => (
+                          <div key={dateKey} className="upcoming-date-group">
+                            <div className="upcoming-date-header">
+                              <span className="upcoming-date-label">{formatUpcomingDate(dateKey)}</span>
+                              <span className="upcoming-date-count">{tasks.length} tasks</span>
+                            </div>
+                            {tasks.map((task) => (
+                              <div
+                                key={task.isVirtualOccurrence ? `${task.baseTaskId}_${task.date}` : task.id}
+                                className={`upcoming-task ${isTaskOverdue(task) ? 'overdue' : ''}`}
+                              >
+                                <span className="upcoming-task-title">{task.title}</span>
+                                {task.tags && task.tags.length > 0 && (
+                                  <span className="task-tags">
+                                    {task.tags.map((tag) => (
+                                      <span key={tag} className="task-tag" title={`Tag: ${tag}`}>
+                                        {tag}
+                                      </span>
+                                    ))}
+                                  </span>
+                                )}
+                                {task.recurrence && task.recurrence.type !== 'none' && (
+                                  <span
+                                    className={`upcoming-task-recurrence recurrence-${task.recurrence.type}`}
+                                    title={`Repeats: ${task.recurrence.type}`}
+                                  >
+                                    <Repeat size={9} strokeWidth={2} />
+                                  </span>
+                                )}
+                                {task.priority && task.priority !== 'none' && (
+                                  <span
+                                    className={`upcoming-task-priority priority-${task.priority}`}
+                                    title={`Priority: ${task.priority}`}
+                                  >
+                                    <Flag size={9} strokeWidth={2} />
+                                  </span>
+                                )}
+                                {task.time && (
+                                  <span className="upcoming-task-time">{formatTimeDisplay(task.time)}</span>
+                                )}
+                                {getSectionForTask(task) && (
+                                  <span className="upcoming-task-section">
+                                    {getSectionForTask(task).title}
+                                  </span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )
+                      )
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'overdue' && (
+              <div className="sections-container">
+                {overdueTasks.length === 0 ? (
+                  <div className="empty-state">
+                    <span className="empty-state-text">مفيش مهام متأخرة</span>
+                    <span className="empty-state-sub">كل حاجة في وقتها ✨</span>
+                  </div>
+                ) : (
+                  <div className="overdue-list">
+                    {overdueTasks.map((task) => (
+                      <TaskItem
+                        key={task.isVirtualOccurrence ? `${task.baseTaskId}_${task.date}` : task.id}
+                        task={task}
+                        onToggle={toggleTask}
+                        onDelete={deleteTask}
+                        onEdit={editTask}
+                        onMoveUp={() => {}}
+                        onMoveDown={() => {}}
+                        isFirst
+                        isLast
+                      />
                     ))}
                   </div>
-                ))
-              )}
-            </div>
-          </>
-        )}
+                )}
+              </div>
+            )}
 
-        {activeView === 'weekly' && (
-          <div className="sections-container">
-            <WeeklyPlanner
-              weekDays={weekDays}
-              weekStats={weekStats}
-              selectedDateKey={selectedDateKey}
-              weekCompletedTotal={weekCompletedTotal}
-              weekTaskTotal={weekTaskTotal}
-              weekOverdueTotal={weekOverdueTotal}
-              weekRemainingTotal={weekRemainingTotal}
-              isCurrentWeek={isCurrentWeek}
-              getTasksForDate={getTasksForDate}
-              onToggle={toggleTask}
-              onDelete={deleteTask}
-              onEdit={editTask}
-              onSelectDate={(date) => {
-                selectDate(date);
-                setActiveView('today');
-              }}
-              onPrevWeek={goToPreviousWeek}
-              onNextWeek={goToNextWeek}
-              onThisWeek={goToCurrentWeek}
-            />
+            {activeTab === 'notes' && <Notes notes={notes} onChange={setNotes} />}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

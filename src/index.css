@@ -4,196 +4,248 @@
   box-sizing: border-box;
 }
 
-html, body, #root {
+html,
+body {
   width: 100%;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: transparent;
-  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Noto Sans Arabic', 'Noto Kufi Arabic', 'Segoe UI', sans-serif;
+  color: #fff;
   user-select: none;
   -webkit-user-select: none;
 }
 
+#root {
+  min-height: 100vh;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* ============================================
-   WIDGET CONTAINER
+   SHELL — collapsed tile / expanded panel
    ============================================ */
 
-.widget {
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.tile,
+.panel {
+  background: linear-gradient(160deg, rgba(20, 42, 49, 0.72), rgba(9, 24, 29, 0.62));
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  color: #fff;
+}
+
+/* ---------- Collapsed tile (236x236) ---------- */
+
+.tile {
   width: 100%;
-  height: 100%;
-  padding: 24px 28px;
+  min-height: 100vh;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 18px;
-  color: #111827;
+  justify-content: space-between;
+  gap: 10px;
+  overflow: hidden;
   cursor: default;
-  -webkit-app-region: drag;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  overflow: hidden;
-}
-
-/* ============================================
-   CLOCK
-   ============================================ */
-
-.clock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 0 14px;
   -webkit-app-region: no-drag;
 }
 
-.clock-day {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 3px;
-  color: #374151;
-  text-transform: uppercase;
-  margin-bottom: 4px;
-}
-
-.clock-time {
+.tile-time {
+  font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif;
   font-size: 40px;
-  font-weight: 200;
-  letter-spacing: 1px;
-  color: #111827;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1;
 }
 
-.clock-date {
+.tile-date {
   font-size: 13px;
-  font-weight: 400;
-  color: #374151;
-  margin-top: 4px;
-  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.55);
+  margin-top: 8px;
 }
 
-/* ============================================
-   DIVIDER
-   ============================================ */
-
-.divider {
-  width: 60%;
-  height: 1px;
-  margin: 6px auto 12px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(31, 41, 55, 0.15),
-    transparent
-  );
+.tile-count {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-/* ============================================
-   TASK AREA
-   ============================================ */
+.bar {
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-top: 9px;
+  overflow: hidden;
+}
 
-.task-area {
-  flex: 1;
+.bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5eead4, #38bdf8);
+  border-radius: 6px;
+  transition: width 0.3s ease;
+}
+
+.tile-next {
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.8);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 11px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.tile-next span {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 3px;
+}
+
+/* ---------- Expanded panel (392 wide) ---------- */
+
+.panel {
+  width: 100%;
+  min-height: 420px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  min-height: 0;
+}
+
+.panel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 14px;
+  -webkit-app-region: drag;
+}
+
+.panel-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.panel-t {
+  font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.panel-d {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.panel-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   -webkit-app-region: no-drag;
 }
+
+.panel-icon-btn {
+  width: 27px;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.panel-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  -webkit-app-region: no-drag;
+}
+
+.tab {
+  font-size: 12.5px;
+  font-family: inherit;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.tab:hover {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tab.on {
+  color: #06222a;
+  background: linear-gradient(135deg, #7fe3d4, #5eead4);
+  font-weight: 700;
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  -webkit-app-region: no-drag;
+}
+
+/* ============================================
+   TASK HEADER (non-today date label)
+   ============================================ */
 
 .task-header {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 4px 10px;
+  padding: 0 2px 10px;
+  -webkit-app-region: no-drag;
 }
 
 .task-label {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 2.5px;
-  color: #1F2937;
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .task-count {
   font-size: 11px;
-  font-weight: 400;
-  color: #374151;
-}
-
-/* ============================================
-   DAILY SUMMARY
-   ============================================ */
-
-.daily-summary {
-  padding: 0 4px 12px;
-}
-
-.daily-summary-date {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
-  color: #1F2937;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.daily-summary-stats {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-
-.daily-stat {
-  font-size: 11px;
-  color: #6B7280;
-  font-weight: 400;
-}
-
-.daily-stat-num {
-  font-weight: 600;
-  color: #374151;
-}
-
-.daily-stat.overdue {
-  color: #DC2626;
-}
-
-.daily-stat.overdue .daily-stat-num {
-  color: #DC2626;
-}
-
-.daily-progress {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.daily-progress-bar {
-  flex: 1;
-  height: 4px;
-  background: rgba(31, 41, 55, 0.1);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.daily-progress-fill {
-  height: 100%;
-  background: #2563EB;
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-.daily-progress-text {
-  font-size: 11px;
-  font-weight: 600;
-  color: #374151;
-  min-width: 32px;
-  text-align: right;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 /* ============================================
@@ -201,26 +253,11 @@ html, body, #root {
    ============================================ */
 
 .sections-container {
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 4px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-inline-end: 4px;
   -webkit-app-region: no-drag;
-}
-
-.sections-container::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sections-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sections-container::-webkit-scrollbar-thumb {
-  background: rgba(31, 41, 55, 0.2);
-  border-radius: 4px;
 }
 
 /* ============================================
@@ -562,7 +599,7 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 
 .time-picker-period-btn {
@@ -976,119 +1013,6 @@ html, body, #root {
 }
 
 /* ============================================
-   ADD TASK (global fallback)
-   ============================================ */
-
-.add-task-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 10px;
-  margin-top: 8px;
-  background: none;
-  border: 1px dashed rgba(31, 41, 55, 0.2);
-  border-radius: 8px;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  -webkit-app-region: no-drag;
-}
-
-.add-task-button:hover {
-  border-color: rgba(37, 99, 235, 0.35);
-  color: #2563EB;
-  background: rgba(37, 99, 235, 0.06);
-}
-
-.add-task-form {
-  width: 100%;
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  -webkit-app-region: no-drag;
-}
-
-.add-task-fields {
-  display: flex;
-  gap: 6px;
-}
-
-.add-task-input {
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(31, 41, 55, 0.15);
-  border-radius: 7px;
-  color: #111827;
-  font-size: 12px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.2s ease;
-  -webkit-app-region: no-drag;
-}
-
-.add-task-input.title {
-  flex: 1;
-  min-width: 0;
-}
-
-.add-task-input.time {
-  width: 80px;
-  flex-shrink: 0;
-}
-
-.add-task-input::placeholder {
-  color: #6B7280;
-}
-
-.add-task-input:focus {
-  border-color: rgba(37, 99, 235, 0.5);
-}
-
-.add-task-buttons {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-.add-task-confirm,
-.add-task-cancel {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 1px solid rgba(31, 41, 55, 0.15);
-  border-radius: 6px;
-  cursor: pointer;
-  padding: 0;
-  transition: all 0.15s ease;
-}
-
-.add-task-confirm {
-  color: #059669;
-}
-.add-task-confirm:hover {
-  color: #10B981;
-  border-color: rgba(16, 185, 129, 0.4);
-  background: rgba(16, 185, 129, 0.08);
-}
-
-.add-task-cancel {
-  color: #6B7280;
-}
-.add-task-cancel:hover {
-  color: #DC2626;
-  border-color: rgba(220, 38, 38, 0.3);
-}
-
-/* ============================================
    ADD SECTION
    ============================================ */
 
@@ -1182,62 +1106,6 @@ html, body, #root {
 }
 
 /* ============================================
-   VIEW TABS
-   ============================================ */
-
-.view-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 0 4px 10px;
-  -webkit-app-region: no-drag;
-}
-
-.view-tab {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 8px;
-  background: none;
-  border: 1px solid rgba(31, 41, 55, 0.12);
-  border-radius: 6px;
-  color: #374151;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.view-tab:hover {
-  border-color: rgba(37, 99, 235, 0.3);
-  color: #2563EB;
-  background: rgba(37, 99, 235, 0.06);
-}
-
-.view-tab.active {
-  color: #1D4ED8;
-  border-color: rgba(37, 99, 235, 0.4);
-  background: rgba(37, 99, 235, 0.08);
-}
-
-.view-tab-badge {
-  font-size: 9px;
-  padding: 1px 5px;
-  border-radius: 8px;
-  background: rgba(37, 99, 235, 0.18);
-  color: #1D4ED8;
-  font-weight: 600;
-}
-
-.view-tab-badge.overdue {
-  background: rgba(220, 38, 38, 0.18);
-  color: #DC2626;
-}
-
-/* ============================================
    SEARCH & FILTERS
    ============================================ */
 
@@ -1261,14 +1129,15 @@ html, body, #root {
 
 .search-icon {
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   color: #9CA3AF;
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 6px 28px 6px 26px;
+  padding-block: 6px;
+  padding-inline: 26px 28px;
   background: rgba(255, 255, 255, 0.7);
   border: 1px solid rgba(31, 41, 55, 0.12);
   border-radius: 6px;
@@ -1289,7 +1158,7 @@ html, body, #root {
 
 .search-clear-btn {
   position: absolute;
-  right: 4px;
+  inset-inline-end: 4px;
   width: 20px;
   height: 20px;
   display: flex;
@@ -1346,7 +1215,7 @@ html, body, #root {
 .filter-count {
   position: absolute;
   top: -4px;
-  right: -4px;
+  inset-inline-end: -4px;
   min-width: 14px;
   height: 14px;
   display: flex;
@@ -1443,12 +1312,6 @@ html, body, #root {
    OVERDUE
    ============================================ */
 
-.overdue-count {
-  font-size: 10px;
-  color: #DC2626;
-  font-weight: 600;
-}
-
 .task-item.overdue .task-title {
   color: #B91C1C;
 }
@@ -1473,15 +1336,6 @@ html, body, #root {
 
 .upcoming-summary {
   padding: 0 4px 12px;
-}
-
-.upcoming-summary-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 2.5px;
-  color: #1F2937;
-  text-transform: uppercase;
-  margin-bottom: 8px;
 }
 
 .upcoming-summary-stats {
@@ -1902,7 +1756,7 @@ html, body, #root {
   background: none;
   border: none;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: background 0.15s ease;
   -webkit-app-region: no-drag;
 }
@@ -2491,13 +2345,13 @@ html, body, #root {
   height: 0;
   border-top: 3px solid transparent;
   border-bottom: 3px solid transparent;
-  border-left: 4px solid currentColor;
+  border-right: 4px solid currentColor;
   transition: transform 0.15s ease;
   flex-shrink: 0;
 }
 
 .subtask-caret.open {
-  transform: rotate(90deg);
+  transform: rotate(-90deg);
 }
 
 .task-subtasks-count {
@@ -2511,7 +2365,9 @@ html, body, #root {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin: 2px 4px 6px 28px;
+  margin: 2px 0 6px 0;
+  margin-inline-start: 28px;
+  margin-inline-end: 4px;
   padding: 6px 8px;
   background: rgba(31, 41, 55, 0.03);
   border: 1px solid rgba(31, 41, 55, 0.07);
@@ -2758,7 +2614,7 @@ html, body, #root {
 .settings-panel {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
+  inset-inline-end: 0;
   z-index: 300;
   width: 270px;
   padding: 10px;
@@ -2833,4 +2689,1199 @@ html, body, #root {
 .settings-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* ============================================
+   AFTER BLOCK (upcoming list under الأسبوع)
+   ============================================ */
+
+.after-block {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  -webkit-app-region: no-drag;
+}
+
+.after-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.after-title {
+  font-family: 'Noto Kufi Arabic', 'Noto Sans Arabic', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.after-block .upcoming-summary {
+  padding: 0;
+}
+
+.after-block .sections-container {
+  gap: 0;
+}
+
+/* ============================================
+   OVERDUE LIST
+   ============================================ */
+
+.overdue-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================
+   NOTES
+   ============================================ */
+
+.notes-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-app-region: no-drag;
+}
+
+.notes-add {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.notes-input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 8px 10px;
+  background: rgba(9, 24, 29, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 12px;
+  font-family: inherit;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.notes-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.notes-input:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+
+.notes-add-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: linear-gradient(135deg, #7fe3d4, #5eead4);
+  border: none;
+  border-radius: 10px;
+  color: #06222a;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+  -webkit-app-region: no-drag;
+}
+
+.notes-add-btn:hover {
+  filter: brightness(1.07);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+.note-text {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-date {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.note-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.note-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note-edit-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.note-icon-btn {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: all 0.12s ease;
+  -webkit-app-region: no-drag;
+}
+
+.note-icon-btn:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.1);
+}
+
+.note-icon-btn.delete:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.note-icon-btn.save {
+  color: #5eead4;
+}
+
+/* ============================================
+   SCROLLBARS
+   ============================================ */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(127, 127, 127, 0.4);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(127, 127, 127, 0.6);
+}
+
+/* ============================================
+   DARK THEME (default) — component overrides
+   ============================================ */
+
+html.dark {
+  color: #fff;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Sections */
+html.dark .section {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.dark .section-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .section-title {
+  color: #fff;
+}
+html.dark .section-title:hover {
+  color: #7fe3d4;
+}
+html.dark .section-title-input {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(94, 234, 212, 0.45);
+  color: #fff;
+}
+html.dark .section-title-input:focus {
+  border-color: rgba(94, 234, 212, 0.7);
+}
+html.dark .section-count {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .section-action.edit {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .section-action.edit:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .section-action.delete {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .section-action.delete:hover,
+html.dark .section-action.delete.confirm {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+html.dark .section-empty {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .section-task-input,
+html.dark .section-task-time,
+html.dark .section-task-time-btn {
+  background: rgba(9, 24, 29, 0.55);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+html.dark .section-task-input::placeholder,
+html.dark .section-task-time::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .section-task-input:focus,
+html.dark .section-task-time:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+html.dark .section-task-time-btn:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .section-task-confirm {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.3);
+}
+html.dark .section-task-confirm:hover {
+  color: #7fe3d4;
+  border-color: rgba(127, 227, 212, 0.5);
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .section-task-cancel {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .section-task-cancel:hover {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+html.dark .section-action.sort {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .section-action.sort.active,
+html.dark .section-action.sort:hover {
+  color: #5eead4;
+}
+html.dark .section-action.sort:hover {
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .section-add-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .section-add-btn:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.06);
+}
+
+/* Add section */
+html.dark .add-section-button {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .add-section-button:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.06);
+}
+html.dark .add-section-input {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+html.dark .add-section-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .add-section-input:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+html.dark .add-section-confirm {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.3);
+}
+html.dark .add-section-confirm:hover {
+  color: #7fe3d4;
+  border-color: rgba(127, 227, 212, 0.5);
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .add-section-cancel {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .add-section-cancel:hover {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+/* Empty states */
+html.dark .empty-state {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .empty-state-text {
+  color: rgba(255, 255, 255, 0.8);
+}
+html.dark .empty-state-sub {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .empty-add-task-btn {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.35);
+}
+html.dark .empty-add-task-btn:hover {
+  background: rgba(94, 234, 212, 0.08);
+  border-color: rgba(94, 234, 212, 0.6);
+}
+
+/* Task items */
+html.dark .task-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.dark .task-item.completed .task-title {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .task-item.editing {
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .task-item.overdue .task-title {
+  color: #f87171;
+}
+html.dark .task-checkbox {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .task-checkbox:hover {
+  color: #5eead4;
+}
+html.dark .task-item.completed .task-checkbox {
+  color: #5eead4;
+}
+html.dark .task-title {
+  color: #fff;
+}
+html.dark .task-title:hover {
+  color: #7fe3d4;
+}
+html.dark .task-time {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.09);
+}
+html.dark .task-time:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.12);
+}
+html.dark .task-time-btn {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.8);
+}
+html.dark .task-time-btn:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.08);
+}
+html.dark .task-edit-input {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(94, 234, 212, 0.45);
+  color: #fff;
+}
+html.dark .task-edit-input:focus {
+  border-color: rgba(94, 234, 212, 0.7);
+}
+html.dark .task-action.edit,
+html.dark .task-action.delete,
+html.dark .task-action.reorder {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .task-action.edit:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .task-action.delete:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+html.dark .task-action.save {
+  color: #5eead4;
+}
+html.dark .task-action.save:hover {
+  color: #7fe3d4;
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .task-action.reorder:hover:not(:disabled) {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark .task-overdue-badge {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+/* Priority controls */
+html.dark .task-priority-btn,
+html.dark .section-task-priority-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+html.dark .task-priority-btn.priority-none,
+html.dark .section-task-priority-btn.priority-none {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .task-priority-btn.priority-low,
+html.dark .section-task-priority-btn.priority-low {
+  color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+}
+html.dark .task-priority-btn.priority-medium,
+html.dark .section-task-priority-btn.priority-medium {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+}
+html.dark .task-priority-btn.priority-high,
+html.dark .section-task-priority-btn.priority-high {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+}
+html.dark .task-priority-badge.priority-low,
+html.dark .weekly-task-priority.priority-low,
+html.dark .upcoming-task-priority.priority-low {
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark .task-priority-badge.priority-medium,
+html.dark .weekly-task-priority.priority-medium,
+html.dark .upcoming-task-priority.priority-medium {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+}
+html.dark .task-priority-badge.priority-high,
+html.dark .weekly-task-priority.priority-high,
+html.dark .upcoming-task-priority.priority-high {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+/* Search & filters */
+html.dark .search-icon {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .search-input {
+  background: rgba(9, 24, 29, 0.55);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+html.dark .search-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .search-input:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+html.dark .search-clear-btn {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .search-clear-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+html.dark .filter-toggle-btn {
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .filter-toggle-btn:hover,
+html.dark .filter-toggle-btn.active,
+html.dark .filter-toggle-btn.has-filters {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.08);
+}
+html.dark .filter-count {
+  background: #5eead4;
+  color: #06222a;
+}
+html.dark .filter-popover {
+  background: rgba(13, 32, 39, 0.97);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+html.dark .filter-label {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .filter-option {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .filter-option:hover,
+html.dark .filter-option.active {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.08);
+}
+html.dark .filter-option.tag-option::before {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+html.dark .filter-option.tag-option.active::before {
+  background: #5eead4;
+  border-color: #5eead4;
+}
+html.dark .filter-clear-all {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .filter-clear-all:hover {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.06);
+}
+
+/* Upcoming */
+html.dark .upcoming-stat {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .upcoming-stat-num {
+  color: #fff;
+}
+html.dark .upcoming-date-group {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .upcoming-date-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .upcoming-date-count {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .upcoming-task:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.dark .upcoming-task.overdue {
+  background: rgba(248, 113, 113, 0.08);
+}
+html.dark .upcoming-task-title {
+  color: #fff;
+}
+html.dark .upcoming-task.overdue .upcoming-task-title {
+  color: #f87171;
+}
+html.dark .upcoming-task-time {
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .upcoming-task-section {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Weekly planner */
+html.dark .week-nav-btn,
+html.dark .week-nav-label {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .week-nav-btn:hover,
+html.dark .week-nav-label:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .week-nav-label.current {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .week-day:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.dark .week-day.selected {
+  background: rgba(94, 234, 212, 0.14);
+  border-color: rgba(94, 234, 212, 0.45);
+  box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.18);
+}
+html.dark .week-day.today {
+  border-color: rgba(94, 234, 212, 0.25);
+}
+html.dark .week-day.today .week-day-num {
+  color: #5eead4;
+}
+html.dark .week-day.selected.today {
+  border-color: rgba(94, 234, 212, 0.55);
+  background: rgba(94, 234, 212, 0.18);
+  box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.25);
+}
+html.dark .week-day-name {
+  color: rgba(255, 255, 255, 0.65);
+}
+html.dark .week-day.selected .week-day-name {
+  color: #5eead4;
+}
+html.dark .week-day-num {
+  color: rgba(255, 255, 255, 0.9);
+}
+html.dark .week-day.selected .week-day-num {
+  color: #5eead4;
+}
+html.dark .week-day-tasks,
+html.dark .week-day-stat {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .week-day.selected .week-day-tasks {
+  color: #5eead4;
+}
+html.dark .week-day-stat.overdue {
+  color: #f87171;
+}
+html.dark .week-day-timed-icon {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .week-day.selected .week-day-timed-icon {
+  color: #5eead4;
+}
+html.dark .week-summary span:first-child {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .week-summary-count {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .weekly-summary-title {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .weekly-stat {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .weekly-stat-num {
+  color: #fff;
+}
+html.dark .weekly-stat.overdue,
+html.dark .weekly-stat.overdue .weekly-stat-num {
+  color: #f87171;
+}
+html.dark .weekly-progress-bar {
+  background: rgba(255, 255, 255, 0.1);
+}
+html.dark .weekly-progress-fill {
+  background: linear-gradient(90deg, #5eead4, #38bdf8);
+}
+html.dark .weekly-progress-text {
+  color: rgba(255, 255, 255, 0.8);
+}
+html.dark .week-day-card {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.dark .week-day-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+html.dark .week-day-card.expanded {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03);
+}
+html.dark .week-day-card.today {
+  border-color: rgba(94, 234, 212, 0.3);
+}
+html.dark .week-day-card.today.expanded {
+  background: rgba(94, 234, 212, 0.05);
+}
+html.dark .week-day-card-header:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.dark .week-day-card-name {
+  color: rgba(255, 255, 255, 0.9);
+}
+html.dark .week-day-card-date {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .today-badge {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.12);
+}
+html.dark .week-day-card-stat {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .week-day-card-stat.overdue {
+  color: #f87171;
+}
+html.dark .expand-icon {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .weekly-sort-btn {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .weekly-sort-btn:hover {
+  color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+html.dark .weekly-sort-btn.active {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.35);
+}
+html.dark .weekly-view-btn {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.3);
+  background: rgba(94, 234, 212, 0.06);
+}
+html.dark .weekly-view-btn:hover {
+  background: rgba(94, 234, 212, 0.12);
+}
+html.dark .weekly-task:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+html.dark .weekly-task.completed .weekly-task-title {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .weekly-task.overdue .weekly-task-title {
+  color: #f87171;
+}
+html.dark .weekly-task-check {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+html.dark .weekly-task-check:hover {
+  border-color: #5eead4;
+}
+html.dark .weekly-task-check.checked {
+  background: linear-gradient(135deg, #5eead4, #38bdf8);
+  border-color: transparent;
+}
+html.dark .weekly-task-title {
+  color: rgba(255, 255, 255, 0.9);
+}
+html.dark .weekly-task-edit {
+  color: #fff;
+  border-bottom-color: #5eead4;
+}
+html.dark .weekly-task-time {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark .weekly-task-time:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.12);
+}
+html.dark .weekly-task-action {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .weekly-task-action:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark .weekly-task-action.delete:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+html.dark .weekly-day-empty {
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .weekly-empty-text {
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .weekly-empty-btn {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.07);
+  border-color: rgba(94, 234, 212, 0.3);
+}
+html.dark .weekly-empty-btn:hover {
+  background: rgba(94, 234, 212, 0.13);
+  border-color: rgba(94, 234, 212, 0.5);
+}
+
+/* Recurrence */
+html.dark .section-task-recurrence-btn,
+html.dark .task-recurrence-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .section-task-recurrence-btn:hover,
+html.dark .task-recurrence-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+html.dark .section-task-recurrence-btn.recurrence-daily,
+html.dark .task-recurrence-btn.recurrence-daily {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.35);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .section-task-recurrence-btn.recurrence-weekly,
+html.dark .task-recurrence-btn.recurrence-weekly {
+  color: #a78bfa;
+  border-color: rgba(167, 139, 250, 0.35);
+  background: rgba(167, 139, 250, 0.08);
+}
+html.dark .section-task-recurrence-btn.recurrence-monthly,
+html.dark .task-recurrence-btn.recurrence-monthly {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.07);
+}
+html.dark .task-recurrence-badge.recurrence-daily {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.12);
+}
+html.dark .task-recurrence-badge.recurrence-weekly {
+  color: #a78bfa;
+  background: rgba(167, 139, 250, 0.14);
+}
+html.dark .task-recurrence-badge.recurrence-monthly {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.14);
+}
+html.dark .upcoming-task-recurrence {
+  color: #a78bfa;
+}
+
+/* Tags */
+html.dark .task-tag {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html.dark .section-task-tag-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .section-task-tag-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+html.dark .section-task-tag-btn.active {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.35);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .tag-editor-label {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .tag-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .tag-chip-remove {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .tag-chip-remove:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+html.dark .tag-input {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+html.dark .tag-input:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+html.dark .tag-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Subtasks */
+html.dark .task-subtasks-toggle {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.6);
+}
+html.dark .task-subtasks-toggle:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.07);
+}
+html.dark .task-subtasks-panel {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html.dark .subtask-check {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #5eead4;
+}
+html.dark .subtask-check:hover {
+  border-color: #5eead4;
+}
+html.dark .subtask-check.checked {
+  border-color: #5eead4;
+  background: rgba(94, 234, 212, 0.14);
+}
+html.dark .subtask-title {
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .subtask-title.done {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .subtask-edit-input {
+  background: rgba(9, 24, 29, 0.6);
+  border-color: rgba(94, 234, 212, 0.45);
+  color: #fff;
+}
+html.dark .subtask-edit-input:focus {
+  border-color: rgba(94, 234, 212, 0.7);
+}
+html.dark .subtask-action {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .subtask-action:hover {
+  color: #5eead4;
+  background: rgba(255, 255, 255, 0.08);
+}
+html.dark .subtask-action.delete:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+html.dark .subtask-add-input {
+  background: rgba(9, 24, 29, 0.55);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+html.dark .subtask-add-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+html.dark .subtask-add-input:focus {
+  border-color: rgba(94, 234, 212, 0.5);
+}
+html.dark .subtask-add-btn {
+  background: rgba(94, 234, 212, 0.1);
+  border-color: rgba(94, 234, 212, 0.35);
+  color: #5eead4;
+}
+html.dark .subtask-add-btn:hover {
+  background: rgba(94, 234, 212, 0.2);
+  border-color: rgba(94, 234, 212, 0.6);
+}
+html.dark .subtask-progress-text {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Time picker */
+html.dark .time-picker {
+  background: rgba(13, 32, 39, 0.98);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+html.dark .time-picker-arrow {
+  color: rgba(255, 255, 255, 0.55);
+}
+html.dark .time-picker-arrow:hover {
+  color: #5eead4;
+  background: rgba(94, 234, 212, 0.1);
+}
+html.dark .time-picker-input {
+  color: #fff;
+}
+html.dark .time-picker-input:focus {
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.06);
+}
+html.dark .time-picker-separator {
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .time-picker-period-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.45);
+}
+html.dark .time-picker-period-btn:hover {
+  color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+html.dark .time-picker-period-btn.active {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.08);
+}
+
+/* Test alarm + settings */
+html.dark .test-alarm-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .test-alarm-btn:hover {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.08);
+}
+html.dark .settings-icon-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .settings-icon-btn:hover,
+html.dark .settings-icon-btn.active {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.45);
+  background: rgba(94, 234, 212, 0.08);
+}
+html.dark .settings-panel {
+  background: rgba(13, 32, 39, 0.97);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+html.dark .settings-panel-title {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .settings-row-label {
+  color: rgba(255, 255, 255, 0.8);
+}
+html.dark .alarm-sound-name {
+  color: rgba(255, 255, 255, 0.85);
+}
+html.dark .alarm-sound-name.default {
+  color: rgba(255, 255, 255, 0.5);
+}
+html.dark .settings-btn {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.7);
+}
+html.dark .settings-btn:hover:not(:disabled) {
+  color: #5eead4;
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.06);
+}
+
+/* ============================================
+   LIGHT THEME — shell + notes overrides
+   ============================================ */
+
+html.light {
+  color: #0e2430;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: rgba(14, 36, 48, 0.25);
+}
+
+html.light .tile,
+html.light .panel {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.36));
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  color: #0e2430;
+}
+
+html.light .tile-date {
+  color: rgba(14, 36, 48, 0.55);
+}
+html.light .tile-count {
+  color: rgba(14, 36, 48, 0.78);
+}
+html.light .bar {
+  background: rgba(14, 36, 48, 0.15);
+}
+html.light .tile-next {
+  color: rgba(14, 36, 48, 0.78);
+  border-top-color: rgba(14, 36, 48, 0.12);
+}
+html.light .tile-next span {
+  color: rgba(14, 36, 48, 0.45);
+}
+html.light .panel-d {
+  color: rgba(14, 36, 48, 0.55);
+}
+html.light .task-label {
+  color: rgba(14, 36, 48, 0.6);
+}
+html.light .task-count {
+  color: rgba(14, 36, 48, 0.45);
+}
+html.light .panel-icon-btn {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(14, 36, 48, 0.18);
+  color: rgba(14, 36, 48, 0.7);
+}
+html.light .panel-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.85);
+  color: #0e2430;
+}
+html.light .tab {
+  color: rgba(14, 36, 48, 0.6);
+  background: rgba(255, 255, 255, 0.45);
+}
+html.light .tab:hover {
+  color: rgba(14, 36, 48, 0.85);
+  background: rgba(255, 255, 255, 0.75);
+}
+html.light .tab.on {
+  color: #04262b;
+  background: linear-gradient(135deg, #5eead4, #38bdf8);
+  font-weight: 700;
+}
+html.light .after-block {
+  border-top-color: rgba(14, 36, 48, 0.12);
+}
+html.light .after-title {
+  color: rgba(14, 36, 48, 0.85);
+}
+html.light .notes-input {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(14, 36, 48, 0.18);
+  color: #0e2430;
+}
+html.light .notes-input::placeholder {
+  color: rgba(14, 36, 48, 0.4);
+}
+html.light .notes-input:focus {
+  border-color: rgba(15, 118, 110, 0.5);
+}
+html.light .notes-add-btn {
+  background: linear-gradient(135deg, #5eead4, #38bdf8);
+  color: #04262b;
+}
+html.light .note-card {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(14, 36, 48, 0.1);
+}
+html.light .note-text {
+  color: rgba(14, 36, 48, 0.9);
+}
+html.light .note-date {
+  color: rgba(14, 36, 48, 0.5);
+}
+html.light .note-icon-btn {
+  color: rgba(14, 36, 48, 0.55);
+}
+html.light .note-icon-btn:hover {
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.1);
+}
+html.light .note-icon-btn.delete:hover {
+  color: #be123c;
+  background: rgba(190, 18, 60, 0.1);
+}
+html.light .note-icon-btn.save {
+  color: #0f766e;
 }
