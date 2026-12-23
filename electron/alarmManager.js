@@ -87,4 +87,8 @@ function snoozeAlarm(min) {
   }, delayMin * 60 * 1000);
 }
 
-module.exports = { showAlarm, stopAlarm, snoozeAlarm, setAlarmSound };
+function isAlarmVisible() {
+  return Boolean(alarmWindow && !alarmWindow.isDestroyed() && alarmWindow.isVisible());
+}
+
+module.exports = { showAlarm, stopAlarm, snoozeAlarm, setAlarmSound, isAlarmVisible };

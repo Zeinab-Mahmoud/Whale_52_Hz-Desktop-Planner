@@ -1,10 +1,22 @@
 import { useEffect } from 'react';
+import TimePicker from './TimePicker';
 
 function baseName(p) {
   return p.split(/[\\/]/).pop() || p;
 }
 
-function SettingsPanel({ open, soundPath, onSoundChange, onTestAlarm, onClose, wrapRef }) {
+function SettingsPanel({
+  open,
+  soundPath,
+  onSoundChange,
+  onTestAlarm,
+  onClose,
+  wrapRef,
+  wakeUpTime,
+  onWakeUpTimeChange,
+  taskMinutes,
+  onTaskMinutesChange,
+}) {
   useEffect(() => {
     if (!open) return;
     const handleMouseDown = (e) => {
@@ -32,6 +44,38 @@ function SettingsPanel({ open, soundPath, onSoundChange, onTestAlarm, onClose, w
   return (
     <div className="settings-panel">
       <div className="settings-panel-title">الإعدادات</div>
+      <div className="settings-row">
+        <span className="settings-row-label">وقت الصحيان</span>
+        <div className="settings-field">
+          <TimePicker
+            value={wakeUpTime}
+            onChange={onWakeUpTimeChange}
+            onCancel={() => {}}
+            autoFocusInput={false}
+          />
+        </div>
+      </div>
+      <div className="settings-row">
+        <span className="settings-row-label">دقايق المهمة</span>
+        <div className="settings-field">
+          <input
+            className="settings-input"
+            type="text"
+            inputMode="numeric"
+            value={taskMinutes}
+            maxLength={3}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 3);
+              onTaskMinutesChange(digits === '' ? '' : Math.min(600, Math.max(1, parseInt(digits, 10))));
+            }}
+            onBlur={() => {
+              if (taskMinutes === '' || Number.isNaN(Number(taskMinutes))) onTaskMinutesChange(30);
+            }}
+            aria-label="دقايق المهمة"
+          />
+          <span className="settings-unit">دقيقة</span>
+        </div>
+      </div>
       <div className="settings-row">
         <span className="settings-row-label">صوت المنبه</span>
         <span

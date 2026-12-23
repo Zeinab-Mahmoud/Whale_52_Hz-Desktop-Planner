@@ -3,6 +3,8 @@ const SETTINGS_KEY = '52hz-settings';
 const DEFAULT_SETTINGS = {
   alarmSoundPath: null,
   theme: 'dark',
+  wakeUpTime: '07:00',
+  taskMinutes: 30,
 };
 
 export function loadSettings() {

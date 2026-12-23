@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 import { parseTime, toTime24 } from '../utils/timeUtils';
 
-function TimePicker({ value, onChange, onCancel, timeRef }) {
+function TimePicker({ value, onChange, onCancel, timeRef, autoFocusInput = true }) {
   const parsed = parseTime(value || '12:00');
   const [hour, setHour] = useState(String(parsed.hour));
   const [minute, setMinute] = useState(String(parsed.minute).padStart(2, '0'));
@@ -16,7 +16,7 @@ function TimePicker({ value, onChange, onCancel, timeRef }) {
   const periodRefCurrent = useRef(parsed.period);
 
   useEffect(() => {
-    if (hourRef.current) {
+    if (autoFocusInput && hourRef.current) {
       hourRef.current.focus();
       hourRef.current.select();
     }

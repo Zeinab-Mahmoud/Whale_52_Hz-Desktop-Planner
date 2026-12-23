@@ -33,6 +33,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   syncAlarmSound: (filePath) => {
     ipcRenderer.send('alarm:syncSound', filePath);
   },
+  onAutoCollapse: (callback) => {
+    const handler = () => callback();
+    ipcRenderer.on('shell:autoCollapse', handler);
+    return () => ipcRenderer.removeListener('shell:autoCollapse', handler);
+  },
   shellResize: (expanded, height) => {
     ipcRenderer.send('shell:resize', { expanded: !!expanded, height: height || 0 });
   },

@@ -1830,6 +1830,52 @@ html.light {
 }
 
 /* ============================================
+   DAY INSIGHTS (sleep lines + shortage warning)
+   ============================================ */
+
+.warn-line {
+  margin-top: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 12px;
+}
+
+.smart-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.smart-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+
+.smart-line span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smart-line b {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* ============================================
    WEEKLY PLANNER
    ============================================ */
 
@@ -2453,6 +2499,35 @@ html.light {
 }
 
 .alarm-sound-name.default {
+  color: var(--fg-4);
+}
+
+.settings-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.settings-input {
+  width: 54px;
+  padding: 5px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: center;
+  color: var(--fg);
+  background: var(--soft-2);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  outline: none;
+}
+
+.settings-input:focus {
+  border-color: var(--accent-ring);
+}
+
+.settings-unit {
+  font-size: 10px;
   color: var(--fg-4);
 }
 

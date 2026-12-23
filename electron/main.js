@@ -2,13 +2,14 @@ const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, dialog } =
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { showAlarm, stopAlarm, snoozeAlarm, setAlarmSound } = require('./alarmManager');
+const { showAlarm, stopAlarm, snoozeAlarm, setAlarmSound, isAlarmVisible } = require('./alarmManager');
 const { syncReminders } = require('./reminderScheduler');
 
 let mainWindow;
 let tray = null;
 let isQuitting = false;
 let previewWindow = null;
+let nativeDialogOpen = false;
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err);
@@ -119,6 +120,14 @@ if (!gotTheLock) {
 
     mainWindow.on('closed', () => {
       mainWindow = null;
+    });
+
+    // Collapse back to the tile when the panel loses focus (click outside,
+    // another app). Skipped while a native dialog or the alarm window is up.
+    mainWindow.on('blur', () => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      if (nativeDialogOpen || isAlarmVisible()) return;
+      mainWindow.webContents.send('shell:autoCollapse');
     });
   }
 
@@ -261,6 +270,7 @@ if (!gotTheLock) {
     });
 
     ipcMain.handle('alarm:pickSound', async () => {
+      nativeDialogOpen = true;
       try {
         const options = {
           title: 'Choose alarm sound',
@@ -275,6 +285,8 @@ if (!gotTheLock) {
       } catch (err) {
         console.error('[Main] alarm:pickSound failed:', err);
         return null;
+      } finally {
+        nativeDialogOpen = false;
       }
     });
 

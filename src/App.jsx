@@ -8,6 +8,7 @@ import SearchFilter from './components/SearchFilter';
 import SettingsPanel from './components/SettingsPanel';
 import TaskItem from './components/TaskItem';
 import Notes from './components/Notes';
+import DayInsights from './components/DayInsights';
 import useTasks from './hooks/useTasks';
 import { isToday, getTodayKey, formatArabicDate, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
 import { isTaskOverdue } from './utils/reminderManager';
@@ -16,6 +17,7 @@ import { collectTags, taskHasAllTags } from './utils/tagUtils';
 import { loadSettings, saveSettings } from './utils/settingsStorage';
 import { loadNotes } from './utils/notesStorage';
 import { PRIORITY_LABELS, RECURRENCE_LABELS } from './utils/labels';
+import { buildDayInsights } from './utils/dayInsights';
 
 const DEFAULT_FILTERS = {
   status: 'all',
@@ -40,6 +42,8 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alarmSoundPath, setAlarmSoundPath] = useState(() => loadSettings().alarmSoundPath);
   const [theme, setTheme] = useState(() => (loadSettings().theme === 'light' ? 'light' : 'dark'));
+  const [wakeUpTime, setWakeUpTime] = useState(() => loadSettings().wakeUpTime);
+  const [taskMinutes, setTaskMinutes] = useState(() => loadSettings().taskMinutes);
   const [notes, setNotes] = useState(() => loadNotes());
   const settingsWrapRef = useRef(null);
   const shellRef = useRef(null);
@@ -177,6 +181,24 @@ function App() {
       window.electronAPI.remindersSync(allTasks);
     }
   }, [allTasks]);
+
+  useEffect(() => {
+    saveSettings({ wakeUpTime, taskMinutes });
+  }, [wakeUpTime, taskMinutes]);
+
+  // Auto-collapse: the main process tells us when the panel lost focus
+  // (it skips native dialogs and the alarm window).
+  useEffect(() => {
+    const api = window.electronAPI;
+    if (!api || typeof api.onAutoCollapse !== 'function') return undefined;
+    const off = api.onAutoCollapse(() => {
+      setShellMode('collapsed');
+      setSettingsOpen(false);
+    });
+    return () => {
+      if (typeof off === 'function') off();
+    };
+  }, []);
 
   useEffect(() => {
     saveSettings({ alarmSoundPath });
@@ -364,6 +386,10 @@ function App() {
                   open={settingsOpen}
                   soundPath={alarmSoundPath}
                   onSoundChange={setAlarmSoundPath}
+                  wakeUpTime={wakeUpTime}
+                  onWakeUpTimeChange={setWakeUpTime}
+                  taskMinutes={taskMinutes}
+                  onTaskMinutesChange={setTaskMinutes}
                   onTestAlarm={() => {
                     if (window.electronAPI) window.electronAPI.testAlarm();
                   }}
@@ -467,6 +493,18 @@ function App() {
                 </div>
 
                 <AddSection onAdd={addSection} dateKey={selectedDateKey} />
+
+                {isViewingToday && (
+                  <DayInsights
+                    insights={buildDayInsights({
+                      now: new Date(),
+                      wakeUpTime,
+                      taskMinutes,
+                      todayTasks: tileTasks,
+                      allTasks,
+                    })}
+                  />
+                )}
               </>
             )}
 
