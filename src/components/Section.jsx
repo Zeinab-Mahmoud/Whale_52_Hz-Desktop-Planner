@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Pencil, Trash2, Plus, Check, X, Clock, ArrowUpDown, Flag, Repeat, Tag } from 'lucide-react';
+import { Pencil, Trash2, Plus, Check, X, Clock, ArrowUpDown, Flag, Repeat, Tag, Lock } from 'lucide-react';
 import TaskItem from './TaskItem';
 import TimePicker from './TimePicker';
 import { formatTimeDisplay } from '../utils/timeUtils';
 import { sortByTime, sortByStatus } from '../utils/reminderManager';
 import { addTag, removeTag } from '../utils/tagUtils';
+import { formatArabicDayLabel } from '../utils/dateUtils';
+import { PRIORITY_LABELS, RECURRENCE_LABELS, SORT_LABELS } from '../utils/labels';
 
 function Section({
   section,
@@ -16,7 +18,9 @@ function Section({
   onAddTask,
   onEditSection,
   onDeleteSection,
+  onToggleSequential,
   focusTaskInput,
+  lock,
 }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState(section.title);
@@ -219,6 +223,13 @@ function Section({
   const completedCount = tasks.filter((t) => t.completed).length;
   const totalCount = tasks.length;
 
+  const isLocked = Boolean(lock && lock.locked);
+  const earlierLabel = isLocked ? formatArabicDayLabel(lock.earlierDate) : '';
+  const lockText =
+    earlierLabel === 'النهاردة'
+      ? 'بكرة مقفول لحد ما تخلصي النهاردة'
+      : `مقفول لحد ما تخلصي ${earlierLabel}`;
+
   return (
     <div className="section">
       <div className="section-header">
@@ -237,7 +248,7 @@ function Section({
           <span
             className="section-title"
             onClick={() => setIsEditingTitle(true)}
-            title="Click to edit section"
+            title="اضغط لتعديل القسم"
           >
             {section.title}
           </span>
@@ -247,19 +258,33 @@ function Section({
           {totalCount > 0 ? `${completedCount}/${totalCount}` : ''}
         </span>
 
+        <button
+          type="button"
+          className={`section-seq ${section.sequential ? 'on' : ''}`}
+          onClick={() => onToggleSequential(section.id)}
+          aria-pressed={Boolean(section.sequential)}
+          title={
+            section.sequential
+              ? 'متسلسل: اليوم اللي بعده مقفول لحد ما تخلصي'
+              : 'خليها متسلسلة: اليوم اللي بعده يتقفل لحد ما تخلصي'
+          }
+        >
+          متسلسل
+        </button>
+
         <div className="section-actions">
           <button
             className={`section-action sort ${sortMode !== 'manual' ? 'active' : ''}`}
             onClick={cycleSortMode}
-            title={`Sort: ${sortMode}`}
-            aria-label="Change sort mode"
+            title={`الترتيب: ${SORT_LABELS[sortMode]}`}
+            aria-label="غيّر الترتيب"
           >
             <ArrowUpDown size={11} strokeWidth={1.5} />
           </button>
           <button
             className="section-action edit"
             onClick={() => setIsEditingTitle(true)}
-            aria-label="Edit section"
+            aria-label="تعديل القسم"
           >
             <Pencil size={11} strokeWidth={1.5} />
           </button>
@@ -267,7 +292,7 @@ function Section({
             <button
               className={`section-action delete ${confirmDelete ? 'confirm' : ''}`}
               onClick={handleDeleteSection}
-              aria-label={confirmDelete ? 'Confirm delete' : 'Delete section'}
+              aria-label={confirmDelete ? 'أكد الحذف' : 'حذف القسم'}
             >
               {confirmDelete ? (
                 <Check size={11} strokeWidth={2} />
@@ -279,9 +304,17 @@ function Section({
         </div>
       </div>
 
+      {isLocked && (
+        <div className="section-lock">
+          <Lock size={11} strokeWidth={2} />
+          <span>{lockText}</span>
+          <span className="section-lock-count">فاضل {lock.remaining}</span>
+        </div>
+      )}
+
       <div className="section-tasks">
         {tasks.length === 0 && !isAddingTask ? (
-          <div className="section-empty">No tasks yet</div>
+          <div className="section-empty">مفيش مهام لسه</div>
         ) : (
           sortedTasks.map((task, index) => (
             <TaskItem
@@ -294,6 +327,7 @@ function Section({
               onMoveDown={() => onMoveTask(task.id, 'down', section.id)}
               isFirst={index === 0}
               isLast={index === sortedTasks.length - 1}
+              locked={isLocked}
             />
           ))
         )}
@@ -310,7 +344,7 @@ function Section({
             ref={taskInputRef}
             type="text"
             className="section-task-input"
-            placeholder="Task name..."
+            placeholder="اسم المهمة"
             value={newTaskTitle}
             onChange={(e) => setNewTaskTitle(e.target.value)}
             onKeyDown={handleTaskKeyDown}
@@ -332,10 +366,10 @@ function Section({
                 type="button"
                 className="section-task-time-btn"
                 onClick={() => setShowTimePicker(true)}
-                title="Set time"
+                title="حدد الوقت"
               >
                 <Clock size={12} strokeWidth={1.5} />
-                <span>{newTaskTime ? formatTimeDisplay(newTaskTime) : 'Time'}</span>
+                <span>{newTaskTime ? formatTimeDisplay(newTaskTime) : 'الوقت'}</span>
               </button>
             )}
           </div>
@@ -343,7 +377,7 @@ function Section({
             type="button"
             className={`section-task-priority-btn priority-${newTaskPriority}`}
             onClick={cyclePriority}
-            title={`Priority: ${newTaskPriority}`}
+            title={`الأولوية: ${PRIORITY_LABELS[newTaskPriority]}`}
           >
             <Flag size={11} strokeWidth={1.5} />
           </button>
@@ -351,7 +385,7 @@ function Section({
             type="button"
             className={`section-task-recurrence-btn recurrence-${newTaskRecurrence}`}
             onClick={cycleRecurrence}
-            title={`Repeat: ${newTaskRecurrence}`}
+            title={`التكرار: ${RECURRENCE_LABELS[newTaskRecurrence]}`}
           >
             <Repeat size={11} strokeWidth={1.5} />
           </button>
@@ -359,12 +393,12 @@ function Section({
             type="button"
             className={`section-task-tag-btn ${showTagInput || newTaskTags.length > 0 ? 'active' : ''}`}
             onClick={() => setShowTagInput((v) => !v)}
-            title="Tags"
-            aria-label="Toggle tags"
+            title="تاجات"
+            aria-label="إظهار التاجات"
           >
             <Tag size={11} strokeWidth={1.5} />
           </button>
-          <button type="submit" className="section-task-confirm" aria-label="Add task">
+          <button type="submit" className="section-task-confirm" aria-label="أضف مهمة">
             <Check size={13} strokeWidth={2} />
           </button>
           <button
@@ -379,13 +413,13 @@ function Section({
               setShowTimePicker(false);
               setIsAddingTask(false);
             }}
-            aria-label="Cancel"
+            aria-label="إلغاء"
           >
             <X size={13} strokeWidth={2} />
           </button>
           {(showTagInput || newTaskTags.length > 0) && (
             <div className="tag-editor-row">
-              <span className="tag-editor-label">Tags</span>
+              <span className="tag-editor-label">تاجات</span>
               {newTaskTags.map((tag) => (
                 <span key={tag} className="tag-chip">
                   <span className="tag-chip-text">{tag}</span>
@@ -393,7 +427,7 @@ function Section({
                     type="button"
                     className="tag-chip-remove"
                     onClick={() => handleRemoveTag(tag)}
-                    aria-label={`Remove tag ${tag}`}
+                    aria-label={`امسح التاج ${tag}`}
                   >
                     &times;
                   </button>
@@ -402,12 +436,12 @@ function Section({
               <input
                 type="text"
                 className="tag-input"
-                placeholder="+ Add tag"
+                placeholder="+ أضف تاج"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 maxLength={30}
-                aria-label="Add tag"
+                aria-label="أضف تاج"
               />
             </div>
           )}
@@ -418,7 +452,7 @@ function Section({
           onClick={() => setIsAddingTask(true)}
         >
           <Plus size={12} strokeWidth={2} />
-          <span>Add Task</span>
+          <span>أضف مهمة</span>
         </button>
       )}
     </div>

@@ -1,13 +1,4 @@
-import { dateToKey, keyToDate, addDays, addWeeks } from './dateUtils';
-
-const RECURRENCE_TYPES = ['none', 'daily', 'weekly', 'monthly'];
-
-const RECURRENCE_LABELS = {
-  none: 'None',
-  daily: 'Daily',
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-};
+import { dateToKey, keyToDate } from './dateUtils';
 
 function isRecurring(task) {
   return task.recurrence && task.recurrence.type && task.recurrence.type !== 'none';
@@ -168,8 +159,6 @@ function getRecurringTasksForDate(allTasks, dateKey) {
 }
 
 export {
-  RECURRENCE_TYPES,
-  RECURRENCE_LABELS,
   isRecurring,
   getRecurrenceType,
   isOccurrenceCompleted,

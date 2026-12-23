@@ -1,10 +1,5 @@
 import { useState, useEffect } from 'react';
-
-const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const AR_MONTHS = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
-];
+import { AR_DAYS, AR_MONTHS } from '../utils/dateUtils';
 
 function Clock() {
   const [now, setNow] = useState(new Date());

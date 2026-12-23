@@ -1,5 +1,9 @@
-const DAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const AR_MONTHS = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+const AR_SHORT_DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
 function getTodayKey() {
   const now = new Date();
@@ -24,38 +28,6 @@ function isToday(dateKey) {
 
 function isSameDay(key1, key2) {
   return key1 === key2;
-}
-
-function formatTime(date) {
-  let hours = date.getHours();
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12;
-  hours = hours ? hours : 12;
-  return `${hours}:${minutes} ${ampm}`;
-}
-
-function formatDate(date) {
-  const month = MONTHS[date.getMonth()];
-  const day = date.getDate();
-  const year = date.getFullYear();
-  return `${month} ${day}, ${year}`;
-}
-
-function formatDateLong(date) {
-  const dayName = DAYS[date.getDay()];
-  const month = MONTHS[date.getMonth()];
-  const day = date.getDate();
-  const year = date.getFullYear();
-  return `${dayName}, ${month} ${day}, ${year}`;
-}
-
-function getDayName(date) {
-  return DAYS[date.getDay()];
-}
-
-function getShortDayName(date) {
-  return DAYS[date.getDay()].slice(0, 3);
 }
 
 function addDays(date, n) {
@@ -84,49 +56,53 @@ function getWeekDays(weekStart) {
   return days;
 }
 
-function getWeekKey(weekStart) {
-  return dateToKey(weekStart);
-}
-
-function formatMonthDay(date) {
-  const month = MONTHS[date.getMonth()];
-  const day = date.getDate();
-  return `${month} ${day}`;
-}
-
 function isTomorrow(dateKey) {
   const tomorrow = addDays(new Date(), 1);
   return dateKey === dateToKey(tomorrow);
 }
 
+function getShortDayName(date) {
+  return AR_SHORT_DAYS[date.getDay()];
+}
+
+function formatDateLong(date) {
+  return `${AR_DAYS[date.getDay()]} ${date.getDate()} ${AR_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 function formatUpcomingDate(dateKey) {
-  if (isTomorrow(dateKey)) return 'TOMORROW';
-  const date = keyToDate(dateKey);
-  const dayName = DAYS[date.getDay()];
-  const month = MONTHS[date.getMonth()];
-  const day = date.getDate();
-  return `${dayName}, ${month} ${day}`;
+  if (isTomorrow(dateKey)) return 'بكرة';
+  return formatArabicDate(keyToDate(dateKey));
+}
+
+function formatArabicDate(date) {
+  return `${AR_DAYS[date.getDay()]} ${date.getDate()} ${AR_MONTHS[date.getMonth()]}`;
+}
+
+/** "النهاردة" / "امبارح" / "الثلاثاء 22 ديسمبر" for a date key. */
+function formatArabicDayLabel(dateKey) {
+  const today = getTodayKey();
+  if (dateKey === today) return 'النهاردة';
+  if (dateKey === dateToKey(addDays(new Date(), -1))) return 'امبارح';
+  return formatArabicDate(keyToDate(dateKey));
 }
 
 export {
-  DAYS,
-  MONTHS,
+  AR_DAYS,
+  AR_MONTHS,
+  AR_SHORT_DAYS,
+  formatArabicDate,
+  formatArabicDayLabel,
   getTodayKey,
   dateToKey,
   keyToDate,
   isToday,
   isTomorrow,
   isSameDay,
-  formatTime,
-  formatDate,
   formatDateLong,
   formatUpcomingDate,
-  getDayName,
   getShortDayName,
   addDays,
   addWeeks,
   getWeekStart,
   getWeekDays,
-  getWeekKey,
-  formatMonthDay,
 };

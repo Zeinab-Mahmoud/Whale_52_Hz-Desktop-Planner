@@ -71,13 +71,13 @@ function Notes({ notes, onChange }) {
       >
         <textarea
           className="notes-input"
-          placeholder="اكتب ملاحظة..."
+          placeholder="اكتب ملاحظة…"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
           maxLength={2000}
         />
-        <button type="submit" className="notes-add-btn" aria-label="Add note">
+        <button type="submit" className="notes-add-btn" aria-label="أضف ملاحظة">
           <Plus size={13} strokeWidth={2} />
         </button>
       </form>
@@ -111,7 +111,7 @@ function Notes({ notes, onChange }) {
                     }}
                   />
                   <div className="note-edit-actions">
-                    <button type="button" className="note-icon-btn save" onClick={saveEdit} aria-label="Save note">
+                    <button type="button" className="note-icon-btn save" onClick={saveEdit} aria-label="حفظ الملاحظة">
                       <Check size={12} strokeWidth={2} />
                     </button>
                     <button
@@ -121,7 +121,7 @@ function Notes({ notes, onChange }) {
                         setEditingId(null);
                         setEditText('');
                       }}
-                      aria-label="Cancel edit"
+                      aria-label="إلغاء التعديل"
                     >
                       <X size={12} strokeWidth={2} />
                     </button>
@@ -133,10 +133,10 @@ function Notes({ notes, onChange }) {
                   <div className="note-meta">
                     <span className="note-date">{formatCreatedAt(note.createdAt)}</span>
                     <span className="note-actions">
-                      <button type="button" className="note-icon-btn" onClick={() => startEdit(note)} aria-label="Edit note">
+                      <button type="button" className="note-icon-btn" onClick={() => startEdit(note)} aria-label="تعديل الملاحظة">
                         <Pencil size={11} strokeWidth={1.5} />
                       </button>
-                      <button type="button" className="note-icon-btn delete" onClick={() => handleDelete(note.id)} aria-label="Delete note">
+                      <button type="button" className="note-icon-btn delete" onClick={() => handleDelete(note.id)} aria-label="حذف الملاحظة">
                         <Trash2 size={11} strokeWidth={1.5} />
                       </button>
                     </span>

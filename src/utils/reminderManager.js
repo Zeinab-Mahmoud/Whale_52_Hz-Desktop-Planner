@@ -20,15 +20,6 @@ export function isTaskOverdue(task) {
 }
 
 /**
- * Check if a task is overdue, considering recurring task completion
- */
-export function isTaskOverdueWithRecurrence(task) {
-  if (task.completed) return false;
-  if (task.completedDates && task.completedDates[getTodayKey()]) return false;
-  return isTaskOverdue(task);
-}
-
-/**
  * Sort tasks by time (24h format string)
  */
 export function sortByTime(tasks) {

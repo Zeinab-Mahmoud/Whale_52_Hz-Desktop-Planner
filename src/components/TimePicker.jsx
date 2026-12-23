@@ -208,14 +208,14 @@ function TimePicker({ value, onChange, onCancel, timeRef }) {
           onMouseDown={(e) => { e.preventDefault(); setPeriod('AM'); }}
           type="button"
         >
-          AM
+          ص
         </button>
         <button
           className={`time-picker-period-btn ${period === 'PM' ? 'active' : ''}`}
           onMouseDown={(e) => { e.preventDefault(); setPeriod('PM'); }}
           type="button"
         >
-          PM
+          م
         </button>
       </div>
     </div>

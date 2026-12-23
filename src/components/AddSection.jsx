@@ -38,16 +38,16 @@ function AddSection({ onAdd, dateKey }) {
           ref={inputRef}
           type="text"
           className="add-section-input"
-          placeholder="Section name..."
+          placeholder="اسم القسم"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={handleKeyDown}
           maxLength={50}
         />
-        <button type="submit" className="add-section-confirm" aria-label="Add section">
+        <button type="submit" className="add-section-confirm" aria-label="أضف قسم">
           <Check size={14} strokeWidth={2} />
         </button>
-        <button type="button" className="add-section-cancel" onClick={handleCancel} aria-label="Cancel">
+        <button type="button" className="add-section-cancel" onClick={handleCancel} aria-label="إلغاء">
           <X size={14} strokeWidth={2} />
         </button>
       </form>
@@ -57,7 +57,7 @@ function AddSection({ onAdd, dateKey }) {
   return (
     <button className="add-section-button" onClick={() => setIsAdding(true)}>
       <Plus size={13} strokeWidth={2} />
-      <span>Add Section</span>
+      <span>أضف قسم</span>
     </button>
   );
 }

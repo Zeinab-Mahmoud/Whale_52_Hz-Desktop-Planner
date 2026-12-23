@@ -4,7 +4,7 @@ import { normalizeSubtasks } from './subtaskUtils';
 const TASKS_KEY = '52hz-tasks';
 const SECTIONS_KEY = '52hz-sections';
 const SCHEMA_VERSION_KEY = '52hz-schema-version';
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 7;
 
 function loadTasks() {
   try {
@@ -185,8 +185,20 @@ function migrateData(tasks, sections) {
       subtasks: normalizeSubtasks(t.subtasks),
     }));
 
+    setSchemaVersion(6);
+    // Fall through to v7 migration
+    return migrateData(migratedTasks, sections || []);
+  }
+
+  if (version < 7) {
+    // Schema v7: Add the "sequential" flag to sections (off unless it was set)
+    const migratedSections = (sections || []).map((s) => ({
+      ...s,
+      sequential: s.sequential === true,
+    }));
+
     setSchemaVersion(CURRENT_SCHEMA_VERSION);
-    return { tasks: migratedTasks, sections: sections || [] };
+    return { tasks: tasks || [], sections: migratedSections };
   }
 
   return { tasks: tasks || [], sections: sections || [] };

@@ -1,23 +1,19 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   loadTasks, saveTasks, loadSections, saveSections, migrateData,
 } from '../utils/taskStorage';
 import { getTodayKey, getWeekStart, getWeekDays, dateToKey } from '../utils/dateUtils';
-import {
-  isTaskOverdue, getUpcomingTasks, getOverdueTasks, sortByTime, sortByStatus,
-} from '../utils/reminderManager';
-import {
-  isRecurring, doesTaskOccurOnDate, isOccurrenceCompleted,
-  setOccurrenceCompleted, getRecurringTasksForDate, getUpcomingOccurrences,
-} from '../utils/recurrenceUtils';
+import { isTaskOverdue, getUpcomingTasks, getOverdueTasks } from '../utils/reminderManager';
+import { getRecurringTasksForDate, getUpcomingOccurrences } from '../utils/recurrenceUtils';
 import { sanitizeTags } from '../utils/tagUtils';
+import { buildSectionLocks, normalizeSectionTitle } from '../utils/sequentialUtils';
 
 const DEFAULT_TASKS = [
-  { title: 'React Practice', time: '' },
-  { title: 'JavaScript', time: '' },
-  { title: 'Teacher Dashboard', time: '' },
-  { title: 'English Practice', time: '' },
-  { title: 'Problem Solving', time: '' },
+  { title: 'مراجعة رياكت', time: '' },
+  { title: 'جافاسكريبت', time: '' },
+  { title: 'مشروع الداشبورد', time: '' },
+  { title: 'تدريب إنجليزي', time: '' },
+  { title: 'حل مسائل', time: '' },
 ];
 
 let nextId = Date.now();
@@ -42,13 +38,14 @@ function createTask(title, time, dateKey, sectionId, priority, recurrence, tags)
   };
 }
 
-function createSection(title, dateKey, order, isDefault = false) {
+function createSection(title, dateKey, order, isDefault = false, sequential = false) {
   return {
     id: nextSectionId++,
     title,
     date: dateKey,
     order: order || 0,
     isDefault,
+    sequential,
   };
 }
 
@@ -66,7 +63,7 @@ function useTasks() {
     }
 
     const today = getTodayKey();
-    const defaultSection = createSection('General', today, 0, true);
+    const defaultSection = createSection('عام', today, 0, true);
     nextSectionId = defaultSection.id + 1;
     setTimeout(() => setAllSections([defaultSection]), 0);
 
@@ -85,8 +82,7 @@ function useTasks() {
   const [todayKey, setTodayKey] = useState(getTodayKey());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date()));
-  const [selectedSectionId, setSelectedSectionId] = useState(null);
-  const [overdueTick, setOverdueTick] = useState(0);
+  const [, setOverdueTick] = useState(0);
   const intervalRef = useRef(null);
 
   const tasksSaveTimer = useRef(null);
@@ -130,13 +126,6 @@ function useTasks() {
   }, []);
 
   const selectedDateKey = dateToKey(selectedDate);
-
-  const todayTasks = (() => {
-    const direct = allTasks.filter((t) => t.date === todayKey);
-    const recurring = getRecurringTasksForDate(allTasks, todayKey)
-      .filter((t) => t.date !== todayKey);
-    return [...direct, ...recurring].sort((a, b) => a.order - b.order);
-  })();
 
   const selectedDayTasks = (() => {
     const direct = allTasks.filter((t) => t.date === selectedDateKey);
@@ -220,41 +209,6 @@ function useTasks() {
         .sort((a, b) => a.order - b.order);
     },
     [allTasks]
-  );
-
-  const getSectionsForDate = useCallback(
-    (dateKey) => {
-      const existing = allSections
-        .filter((s) => s.date === dateKey)
-        .sort((a, b) => a.order - b.order);
-
-      const recurringTasks = getRecurringTasksForDate(allTasks, dateKey)
-        .filter((t) => t.date !== dateKey);
-
-      if (recurringTasks.length === 0) return existing;
-
-      const existingSectionIds = new Set(existing.map((s) => s.id));
-      const virtualSections = [];
-      const seenSectionIds = new Set();
-
-      for (const task of recurringTasks) {
-        if (task.sectionId && !existingSectionIds.has(task.sectionId) && !seenSectionIds.has(task.sectionId)) {
-          seenSectionIds.add(task.sectionId);
-          const original = allSections.find((s) => s.id === task.sectionId);
-          virtualSections.push({
-            id: task.sectionId,
-            title: original ? original.title : 'General',
-            date: dateKey,
-            order: existing.length + virtualSections.length,
-            isDefault: false,
-            isVirtual: true,
-          });
-        }
-      }
-
-      return [...existing, ...virtualSections].sort((a, b) => a.order - b.order);
-    },
-    [allSections, allTasks]
   );
 
   const addTask = useCallback((title, time, dateKey, sectionId, priority, recurrence, tags) => {
@@ -354,7 +308,11 @@ function useTasks() {
     (title, dateKey, isDefault = false) => {
       const date = dateKey || selectedDateKey;
       const existingCount = allSections.filter((s) => s.date === date).length;
-      const section = createSection(title, date, existingCount, isDefault);
+      const key = normalizeSectionTitle(title);
+      const sequential = allSections.some(
+        (s) => normalizeSectionTitle(s.title) === key && s.sequential
+      );
+      const section = createSection(title, date, existingCount, isDefault, sequential);
       setAllSections((prev) => [...prev, section]);
       return section.id;
     },
@@ -365,6 +323,20 @@ function useTasks() {
     setAllSections((prev) =>
       prev.map((s) => (s.id === id ? { ...s, title: newTitle } : s))
     );
+  }, []);
+
+  // The flag belongs to the series: every block with the same name flips together,
+  // so a day cannot be sequential while the day before it is not.
+  const toggleSectionSequential = useCallback((id) => {
+    setAllSections((prev) => {
+      const target = prev.find((s) => s.id === id);
+      if (!target) return prev;
+      const key = normalizeSectionTitle(target.title);
+      const nextValue = !target.sequential;
+      return prev.map((s) =>
+        normalizeSectionTitle(s.title) === key ? { ...s, sequential: nextValue } : s
+      );
+    });
   }, []);
 
   const deleteSection = useCallback((id) => {
@@ -378,7 +350,8 @@ function useTasks() {
           (s) => s.isDefault && s.date === sectionToDelete.date && s.id !== id
         ) ||
         prevSections.find(
-          (s) => s.title === 'General' && s.date === sectionToDelete.date && s.id !== id
+          (s) => (s.title === 'عام' || s.title === 'General') &&
+            s.date === sectionToDelete.date && s.id !== id
         );
 
       const newSections = prevSections.filter((s) => s.id !== id);
@@ -397,11 +370,13 @@ function useTasks() {
     });
   }, []);
 
-  const completedCount = todayTasks.filter((t) => t.completed).length;
-  const totalCount = todayTasks.length;
-
   const selectedCompletedCount = selectedDayTasks.filter((t) => t.completed).length;
   const selectedTotalCount = selectedDayTasks.length;
+
+  const { sectionLocks, taskLocks, dateLocks } = useMemo(
+    () => buildSectionLocks(allSections, allTasks),
+    [allSections, allTasks]
+  );
 
   const weekDays = getWeekDays(weekStart);
   const weekStats = weekDays.map((day) => {
@@ -415,11 +390,6 @@ function useTasks() {
     };
   });
 
-  const weekCompletedTotal = weekStats.reduce((sum, d) => sum + d.completed, 0);
-  const weekTaskTotal = weekStats.reduce((sum, d) => sum + d.total, 0);
-  const weekOverdueTotal = weekStats.reduce((sum, d) => sum + d.overdue, 0);
-  const weekRemainingTotal = Math.max(0, weekTaskTotal - weekCompletedTotal - weekOverdueTotal);
-
   const weekStatsWithOverdue = weekStats.map((day) => ({
     ...day,
     overdue: getTasksForDate(day.dateKey).filter(
@@ -429,6 +399,11 @@ function useTasks() {
       (t) => t.time
     ),
   }));
+
+  const weekCompletedTotal = weekStatsWithOverdue.reduce((sum, d) => sum + d.completed, 0);
+  const weekTaskTotal = weekStatsWithOverdue.reduce((sum, d) => sum + d.total, 0);
+  const weekOverdueTotal = weekStatsWithOverdue.reduce((sum, d) => sum + d.overdue, 0);
+  const weekRemainingTotal = Math.max(0, weekTaskTotal - weekCompletedTotal - weekOverdueTotal);
 
   const goToPreviousWeek = () => {
     const prev = new Date(weekStart);
@@ -450,21 +425,20 @@ function useTasks() {
 
   const selectDate = (date) => {
     setSelectedDate(date);
-    setSelectedSectionId(null);
   };
 
   const isCurrentWeek = dateToKey(weekStart) === dateToKey(getWeekStart(new Date()));
 
   return {
-    allTasks, allSections, todayTasks, selectedDayTasks, selectedDaySections,
-    upcomingTasks, overdueTasks, completedCount, totalCount,
+    allTasks, allSections, selectedDayTasks, selectedDaySections,
+    upcomingTasks, overdueTasks,
     selectedCompletedCount, selectedTotalCount, selectedDate, selectedDateKey,
-    selectedSectionId, setSelectedSectionId, weekStart, weekDays,
-    weekStats: weekStatsWithOverdue, weekCompletedTotal, weekTaskTotal,
-    weekOverdueTotal, weekRemainingTotal,
-    isCurrentWeek, addTask, toggleTask, deleteTask, editTask, moveTask,
-    getTasksForDate, getTasksForSection, getSectionsForDate,
-    addSection, editSection, deleteSection,
+    weekDays, weekStats: weekStatsWithOverdue, weekCompletedTotal, weekTaskTotal,
+    weekOverdueTotal, weekRemainingTotal, isCurrentWeek,
+    sectionLocks, taskLocks, dateLocks,
+    addTask, toggleTask, deleteTask, editTask, moveTask,
+    getTasksForDate, getTasksForSection,
+    addSection, editSection, deleteSection, toggleSectionSequential,
     goToPreviousWeek, goToNextWeek, goToCurrentWeek, selectDate,
   };
 }

@@ -9,12 +9,13 @@ import SettingsPanel from './components/SettingsPanel';
 import TaskItem from './components/TaskItem';
 import Notes from './components/Notes';
 import useTasks from './hooks/useTasks';
-import { isToday, getTodayKey, formatDateLong, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
+import { isToday, getTodayKey, formatArabicDate, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
 import { isTaskOverdue } from './utils/reminderManager';
 import { formatTimeDisplay } from './utils/timeUtils';
 import { collectTags, taskHasAllTags } from './utils/tagUtils';
 import { loadSettings, saveSettings } from './utils/settingsStorage';
 import { loadNotes } from './utils/notesStorage';
+import { PRIORITY_LABELS, RECURRENCE_LABELS } from './utils/labels';
 
 const DEFAULT_FILTERS = {
   status: 'all',
@@ -63,6 +64,9 @@ function App() {
     weekOverdueTotal,
     weekRemainingTotal,
     isCurrentWeek,
+    sectionLocks,
+    taskLocks,
+    dateLocks,
     addTask,
     toggleTask,
     deleteTask,
@@ -73,6 +77,7 @@ function App() {
     addSection,
     editSection,
     deleteSection,
+    toggleSectionSequential,
     goToPreviousWeek,
     goToNextWeek,
     goToCurrentWeek,
@@ -80,7 +85,7 @@ function App() {
   } = useTasks();
 
   const isViewingToday = isToday(selectedDateKey);
-  const dateLabel = isViewingToday ? 'TODAY' : formatDateLong(selectedDate);
+  const dateLabel = formatArabicDate(selectedDate);
 
   const tomorrowCount = upcomingTasks.filter((t) => isTomorrow(t.date)).length;
   const laterCount = upcomingTasks.length - tomorrowCount;
@@ -155,7 +160,7 @@ function App() {
   }, [selectedDaySections, filteredSelectedDayTasks, hasActiveFilters]);
 
   const handleEmptyAddTask = () => {
-    const sectionId = addSection('General', selectedDateKey, true);
+    const sectionId = addSection('عام', selectedDateKey, true);
     setFocusTaskInputSectionId(sectionId);
   };
 
@@ -346,21 +351,11 @@ function App() {
               >
                 {theme === 'dark' ? <Sun size={13} strokeWidth={2} /> : <Moon size={13} strokeWidth={2} />}
               </button>
-              <button
-                type="button"
-                className="test-alarm-btn"
-                title="Test the alarm window and sound"
-                onClick={() => {
-                  if (window.electronAPI) window.electronAPI.testAlarm();
-                }}
-              >
-                Test Alarm
-              </button>
               <div className="settings-wrap" ref={settingsWrapRef}>
                 <button
                   type="button"
                   className={`settings-icon-btn ${settingsOpen ? 'active' : ''}`}
-                  title="Settings"
+                  title="الإعدادات"
                   onClick={() => setSettingsOpen((o) => !o)}
                 >
                   <Settings size={13} strokeWidth={2} />
@@ -369,6 +364,9 @@ function App() {
                   open={settingsOpen}
                   soundPath={alarmSoundPath}
                   onSoundChange={setAlarmSoundPath}
+                  onTestAlarm={() => {
+                    if (window.electronAPI) window.electronAPI.testAlarm();
+                  }}
                   onClose={() => setSettingsOpen(false)}
                   wrapRef={settingsWrapRef}
                 />
@@ -410,15 +408,6 @@ function App() {
           <div className="panel-body">
             {activeTab === 'today' && (
               <>
-                {!isViewingToday && (
-                  <div className="task-header">
-                    <span className="task-label">{dateLabel}</span>
-                    <span className="task-count">
-                      &middot; {selectedCompletedCount}/{selectedTotalCount}
-                    </span>
-                  </div>
-                )}
-
                 <SearchFilter
                   searchQuery={searchQuery}
                   onSearchChange={setSearchQuery}
@@ -433,23 +422,23 @@ function App() {
                   {selectedDaySections.length === 0 ? (
                     isViewingToday ? (
                       <div className="empty-state">
-                        <span className="empty-state-text">No tasks for today</span>
-                        <span className="empty-state-sub">Your day is clear ✨</span>
+                        <span className="empty-state-text">مفيش مهام النهاردة</span>
+                        <span className="empty-state-sub">يومك فاضي ✨</span>
                         <button className="empty-add-task-btn" onClick={handleEmptyAddTask}>
                           <Plus size={13} strokeWidth={2} />
-                          Add Task
+                          أضف مهمة
                         </button>
                       </div>
                     ) : (
                       <div className="empty-state">
-                        <span>No sections for this day</span>
+                        <span>مفيش أقسام في اليوم ده</span>
                       </div>
                     )
                   ) : hasActiveFilters && filteredSelectedDayTasks.length === 0 ? (
                     <div className="empty-state">
-                      <span className="empty-state-text">No matching tasks</span>
+                      <span className="empty-state-text">مفيش مهام مطابقة</span>
                       <button className="empty-add-task-btn" onClick={clearFilters}>
-                        Clear Filters
+                        امسح الفلاتر
                       </button>
                     </div>
                   ) : (
@@ -469,7 +458,9 @@ function App() {
                         onAddTask={addTask}
                         onEditSection={editSection}
                         onDeleteSection={deleteSection}
+                        onToggleSequential={toggleSectionSequential}
                         focusTaskInput={section.id === focusTaskInputSectionId}
+                        lock={sectionLocks[section.id]}
                       />
                     ))
                   )}
@@ -501,6 +492,8 @@ function App() {
                   onPrevWeek={goToPreviousWeek}
                   onNextWeek={goToNextWeek}
                   onThisWeek={goToCurrentWeek}
+                  taskLocks={taskLocks}
+                  dateLocks={dateLocks}
                 />
 
                 <div className="after-block">
@@ -509,16 +502,16 @@ function App() {
                     <div className="upcoming-summary">
                       <div className="upcoming-summary-stats">
                         <span className="upcoming-stat">
-                          <span className="upcoming-stat-num">{upcomingTasks.length}</span> Upcoming
+                          <span className="upcoming-stat-num">{upcomingTasks.length}</span> جاي
                         </span>
                         {tomorrowCount > 0 && (
                           <span className="upcoming-stat">
-                            <span className="upcoming-stat-num">{tomorrowCount}</span> Tomorrow
+                            <span className="upcoming-stat-num">{tomorrowCount}</span> بكرة
                           </span>
                         )}
                         {laterCount > 0 && (
                           <span className="upcoming-stat">
-                            <span className="upcoming-stat-num">{laterCount}</span> Later
+                            <span className="upcoming-stat-num">{laterCount}</span> بعد كده
                           </span>
                         )}
                       </div>
@@ -538,14 +531,14 @@ function App() {
                   <div className="sections-container">
                     {upcomingTasks.length === 0 ? (
                       <div className="empty-state">
-                        <span className="empty-state-text">No upcoming tasks</span>
-                        <span className="empty-state-sub">You're all caught up ✨</span>
+                        <span className="empty-state-text">مفيش مهام جاية</span>
+                        <span className="empty-state-sub">كله متظبط ✨</span>
                       </div>
                     ) : hasActiveFilters && filteredUpcomingTasks.length === 0 ? (
                       <div className="empty-state">
-                        <span className="empty-state-text">No matching tasks</span>
+                        <span className="empty-state-text">مفيش مهام مطابقة</span>
                         <button className="empty-add-task-btn" onClick={clearFilters}>
-                          Clear Filters
+                          امسح الفلاتر
                         </button>
                       </div>
                     ) : (
@@ -554,7 +547,7 @@ function App() {
                           <div key={dateKey} className="upcoming-date-group">
                             <div className="upcoming-date-header">
                               <span className="upcoming-date-label">{formatUpcomingDate(dateKey)}</span>
-                              <span className="upcoming-date-count">{tasks.length} tasks</span>
+                              <span className="upcoming-date-count">{tasks.length} مهام</span>
                             </div>
                             {tasks.map((task) => (
                               <div
@@ -565,7 +558,7 @@ function App() {
                                 {task.tags && task.tags.length > 0 && (
                                   <span className="task-tags">
                                     {task.tags.map((tag) => (
-                                      <span key={tag} className="task-tag" title={`Tag: ${tag}`}>
+                                      <span key={tag} className="task-tag" title={`تاج: ${tag}`}>
                                         {tag}
                                       </span>
                                     ))}
@@ -574,7 +567,7 @@ function App() {
                                 {task.recurrence && task.recurrence.type !== 'none' && (
                                   <span
                                     className={`upcoming-task-recurrence recurrence-${task.recurrence.type}`}
-                                    title={`Repeats: ${task.recurrence.type}`}
+                                    title={`التكرار: ${RECURRENCE_LABELS[task.recurrence.type] || task.recurrence.type}`}
                                   >
                                     <Repeat size={9} strokeWidth={2} />
                                   </span>
@@ -582,7 +575,7 @@ function App() {
                                 {task.priority && task.priority !== 'none' && (
                                   <span
                                     className={`upcoming-task-priority priority-${task.priority}`}
-                                    title={`Priority: ${task.priority}`}
+                                    title={`الأولوية: ${PRIORITY_LABELS[task.priority] || task.priority}`}
                                   >
                                     <Flag size={9} strokeWidth={2} />
                                   </span>

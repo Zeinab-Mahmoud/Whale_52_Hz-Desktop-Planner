@@ -11,8 +11,9 @@ import {
   getSubtaskProgress,
 } from '../utils/subtaskUtils';
 import TimePicker from './TimePicker';
+import { PRIORITY_LABELS, RECURRENCE_LABELS } from '../utils/labels';
 
-function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFirst, isLast }) {
+function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFirst, isLast, locked = false }) {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(task.title);
   const [editTime, setEditTime] = useState(task.time || '');
@@ -234,7 +235,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
         <button
           className="task-checkbox"
           onClick={() => onToggle(task.id)}
-          aria-label={task.completed ? 'Mark as incomplete' : 'Mark as complete'}
+          aria-label={task.completed ? 'شيل علامة الإنجاز' : 'علّم كمنجزة'}
         >
           {task.completed ? (
             <Check size={14} strokeWidth={2.5} />
@@ -272,18 +273,18 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                   e.stopPropagation();
                   setShowTimePicker(true);
                 }}
-                title="Set time"
+                title="حدد الوقت"
                 type="button"
               >
                 <Clock size={12} strokeWidth={1.5} />
-                <span>{editTime ? formatTimeDisplay(editTime) : 'Time'}</span>
+                <span>{editTime ? formatTimeDisplay(editTime) : 'الوقت'}</span>
               </button>
             )}
           </div>
           <button
             className={`task-priority-btn priority-${editPriority}`}
             onClick={(e) => { e.stopPropagation(); cyclePriority(); }}
-            title={`Priority: ${editPriority}`}
+            title={`الأولوية: ${PRIORITY_LABELS[editPriority]}`}
             type="button"
           >
             <Flag size={11} strokeWidth={1.5} />
@@ -291,17 +292,35 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
           <button
             className={`task-recurrence-btn recurrence-${editRecurrence}`}
             onClick={(e) => { e.stopPropagation(); cycleRecurrence(); }}
-            title={`Repeat: ${editRecurrence}`}
+            title={`التكرار: ${RECURRENCE_LABELS[editRecurrence]}`}
             type="button"
           >
             <Repeat size={11} strokeWidth={1.5} />
           </button>
+          <button
+            className="task-priority-btn"
+            onClick={(e) => { e.stopPropagation(); onMoveUp(task.id); }}
+            disabled={isFirst || locked}
+            title="فوق"
+            type="button"
+          >
+            <ChevronUp size={11} strokeWidth={2} />
+          </button>
+          <button
+            className="task-priority-btn"
+            onClick={(e) => { e.stopPropagation(); onMoveDown(task.id); }}
+            disabled={isLast || locked}
+            title="تحت"
+            type="button"
+          >
+            <ChevronDown size={11} strokeWidth={2} />
+          </button>
         </div>
-        <button className="task-action save" onClick={handleSave} aria-label="Save">
+        <button className="task-action save" onClick={handleSave} aria-label="حفظ">
           <Check size={13} strokeWidth={2} />
         </button>
         <div className="tag-editor-row">
-          <span className="tag-editor-label">Tags</span>
+          <span className="tag-editor-label">تاجات</span>
           {editTags.map((tag) => (
             <span key={tag} className="tag-chip">
               <span className="tag-chip-text">{tag}</span>
@@ -310,7 +329,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                 className="tag-chip-remove"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => handleRemoveTag(tag)}
-                aria-label={`Remove tag ${tag}`}
+                aria-label={`امسح التاج ${tag}`}
               >
                 &times;
               </button>
@@ -319,12 +338,12 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
           <input
             type="text"
             className="tag-input"
-            placeholder="+ Add tag"
+            placeholder="+ أضف تاج"
             value={tagInput}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleTagKeyDown}
             maxLength={30}
-            aria-label="Add tag"
+            aria-label="أضف تاج"
           />
         </div>
       </div>
@@ -333,11 +352,15 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
 
   return (
     <>
-    <div className={`task-item ${task.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''}`}>
+    <div
+      className={`task-item ${task.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''} ${locked ? 'locked' : ''}`}
+    >
       <button
         className="task-checkbox"
         onClick={() => onToggle(task.id)}
-        aria-label={task.completed ? 'Mark as incomplete' : 'Mark as complete'}
+        disabled={locked}
+        aria-label={task.completed ? 'شيل علامة الإنجاز' : 'علّم كمنجزة'}
+        title={locked ? 'اليوم ده مقفول لحد ما تخلصي اليوم اللي قبله' : undefined}
       >
         {task.completed ? (
           <Check size={14} strokeWidth={2.5} />
@@ -345,24 +368,44 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
           <Circle size={14} strokeWidth={1.5} />
         )}
       </button>
-      <span className="task-title" onClick={startEditing} title="Click to edit">
+      <span className="task-title" onClick={startEditing} title="اضغط للتعديل">
         {task.title}
       </span>
       {task.tags && task.tags.length > 0 && (
         <span className="task-tags">
           {task.tags.map((tag) => (
-            <span key={tag} className="task-tag" title={`Tag: ${tag}`}>
+            <span key={tag} className="task-tag" title={`تاج: ${tag}`}>
               {tag}
             </span>
           ))}
         </span>
       )}
+      {task.priority && task.priority !== 'none' && (
+        <span className={`task-priority-badge priority-${task.priority}`} title={`الأولوية: ${PRIORITY_LABELS[task.priority] || task.priority}`}>
+          <Flag size={9} strokeWidth={2} />
+        </span>
+      )}
+      {task.recurrence && task.recurrence.type !== 'none' && (
+        <span className={`task-recurrence-badge recurrence-${task.recurrence.type}`} title={`التكرار: ${RECURRENCE_LABELS[task.recurrence.type] || task.recurrence.type}`}>
+          <Repeat size={9} strokeWidth={2} />
+        </span>
+      )}
+      {overdue && (
+        <span className="task-overdue-badge" title="متأخرة">
+          <AlertTriangle size={10} strokeWidth={2} />
+        </span>
+      )}
+      {task.time ? (
+        <span className="task-time" onClick={startEditing} title="اضغط لتعديل الوقت">
+          {formatTimeDisplay(task.time)}
+        </span>
+      ) : null}
       <button
         type="button"
         className="task-subtasks-toggle"
         onClick={() => setShowSubtasks((v) => !v)}
-        title="Subtasks"
-        aria-label="Toggle subtasks"
+        title="مهام فرعية"
+        aria-label="إظهار المهام الفرعية"
         aria-expanded={showSubtasks}
       >
         <span className={`subtask-caret ${showSubtasks ? 'open' : ''}`} />
@@ -372,38 +415,11 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
           </span>
         )}
       </button>
-      {task.priority && task.priority !== 'none' && (
-        <span className={`task-priority-badge priority-${task.priority}`} title={`Priority: ${task.priority}`}>
-          <Flag size={9} strokeWidth={2} />
-        </span>
-      )}
-      {task.recurrence && task.recurrence.type !== 'none' && (
-        <span className={`task-recurrence-badge recurrence-${task.recurrence.type}`} title={`Repeats: ${task.recurrence.type}`}>
-          <Repeat size={9} strokeWidth={2} />
-        </span>
-      )}
-      {overdue && (
-        <span className="task-overdue-badge" title="Overdue">
-          <AlertTriangle size={10} strokeWidth={2} />
-          <span>Overdue</span>
-        </span>
-      )}
-      {task.time ? (
-        <span className="task-time" onClick={startEditing} title="Click to edit time">
-          {formatTimeDisplay(task.time)}
-        </span>
-      ) : null}
       <div className="task-actions">
-        <button className="task-action reorder" onClick={() => onMoveUp(task.id)} disabled={isFirst} aria-label="Move up">
-          <ChevronUp size={12} strokeWidth={2} />
-        </button>
-        <button className="task-action reorder" onClick={() => onMoveDown(task.id)} disabled={isLast} aria-label="Move down">
-          <ChevronDown size={12} strokeWidth={2} />
-        </button>
-        <button className="task-action edit" onClick={startEditing} aria-label="Edit task">
+        <button className="task-action edit" onClick={startEditing} aria-label="تعديل المهمة">
           <Pencil size={12} strokeWidth={1.5} />
         </button>
-        <button className="task-action delete" onClick={() => onDelete(task.id)} aria-label="Delete task">
+        <button className="task-action delete" onClick={() => onDelete(task.id)} aria-label="حذف المهمة">
           <Trash2 size={12} strokeWidth={1.5} />
         </button>
       </div>
@@ -419,7 +435,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                   type="button"
                   className={`subtask-check ${st.completed ? 'checked' : ''}`}
                   onClick={() => handleToggleSubtask(st.id)}
-                  aria-label={st.completed ? 'Mark subtask incomplete' : 'Mark subtask complete'}
+                  aria-label={st.completed ? 'شيل علامة إنجاز المهمة الفرعية' : 'علّم المهمة الفرعية كمنجزة'}
                 >
                   {st.completed && <Check size={9} strokeWidth={3} />}
                 </button>
@@ -438,7 +454,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                   <span
                     className={`subtask-title ${st.completed ? 'done' : ''}`}
                     onDoubleClick={() => startEditSubtask(st)}
-                    title="Double-click to edit"
+                    title="دبل كليك للتعديل"
                   >
                     {st.title}
                   </span>
@@ -448,7 +464,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                     type="button"
                     className="subtask-action edit"
                     onClick={() => startEditSubtask(st)}
-                    aria-label="Edit subtask"
+                    aria-label="تعديل المهمة الفرعية"
                   >
                     <Pencil size={9} strokeWidth={1.5} />
                   </button>
@@ -456,7 +472,7 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
                     type="button"
                     className="subtask-action delete"
                     onClick={() => handleRemoveSubtask(st.id)}
-                    aria-label="Delete subtask"
+                    aria-label="حذف المهمة الفرعية"
                   >
                     <Trash2 size={9} strokeWidth={1.5} />
                   </button>
@@ -469,14 +485,14 @@ function TaskItem({ task, onToggle, onDelete, onEdit, onMoveUp, onMoveDown, isFi
           <input
             type="text"
             className="subtask-add-input"
-            placeholder="+ Add subtask"
+            placeholder="+ أضف مهمة فرعية"
             value={subtaskInput}
             onChange={(e) => setSubtaskInput(e.target.value)}
             onKeyDown={handleSubtaskAddKeyDown}
             maxLength={80}
-            aria-label="Add subtask"
+            aria-label="أضف مهمة فرعية"
           />
-          <button type="submit" className="subtask-add-btn" aria-label="Confirm subtask">
+          <button type="submit" className="subtask-add-btn" aria-label="أكد المهمة الفرعية">
             <Check size={11} strokeWidth={2} />
           </button>
         </form>

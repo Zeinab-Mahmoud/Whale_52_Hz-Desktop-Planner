@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
-import { ChevronLeft, ChevronRight, CalendarDays, Clock, Check, Trash2, Pencil, ArrowUpDown, Flag } from 'lucide-react';
-import { getShortDayName, dateToKey, isToday, formatDateLong } from '../utils/dateUtils';
+import { ChevronLeft, ChevronRight, CalendarDays, Clock, Check, Trash2, Pencil, ArrowUpDown, Flag, Lock } from 'lucide-react';
+import { getShortDayName, dateToKey, isToday, formatDateLong, formatArabicDayLabel } from '../utils/dateUtils';
 import { isTaskOverdue, sortByTime } from '../utils/reminderManager';
 import { formatTimeDisplay } from '../utils/timeUtils';
 import TimePicker from './TimePicker';
+import { taskKey } from '../utils/sequentialUtils';
+import { PRIORITY_LABELS, SORT_LABELS } from '../utils/labels';
 
 function WeeklyPlanner({
   weekDays,
@@ -22,6 +24,8 @@ function WeeklyPlanner({
   onPrevWeek,
   onNextWeek,
   onThisWeek,
+  taskLocks,
+  dateLocks,
 }) {
   const todayKey = dateToKey(new Date());
   const [expandedDays, setExpandedDays] = useState(() => new Set([todayKey]));
@@ -31,6 +35,13 @@ function WeeklyPlanner({
   const [editingTaskTime, setEditingTaskTime] = useState('');
   const [sortMode, setSortMode] = useState('time');
   const editingTaskTimeRef = useRef('');
+
+  const lockSentence = (lock) => {
+    const earlier = formatArabicDayLabel(lock.earlierDate);
+    return earlier === 'النهاردة'
+      ? 'بكرة مقفول لحد ما تخلصي النهاردة'
+      : `مقفول لحد ما تخلصي ${earlier}`;
+  };
 
   const progressPercent = weekTaskTotal > 0
     ? Math.round((weekCompletedTotal / weekTaskTotal) * 100) : 0;
@@ -113,18 +124,18 @@ function WeeklyPlanner({
     return (
       <div className="weekly-planner">
         <div className="week-nav">
-          <button className="week-nav-btn" onClick={onPrevWeek} aria-label="Previous week">
+          <button className="week-nav-btn" onClick={onPrevWeek} aria-label="الأسبوع اللي فات">
             <ChevronLeft size={14} strokeWidth={2} />
           </button>
           <button
             className={`week-nav-label ${isCurrentWeek ? 'current' : ''}`}
             onClick={onThisWeek}
-            aria-label="Go to current week"
+            aria-label="روح للأسبوع الحالي"
           >
             <CalendarDays size={12} strokeWidth={1.5} />
-            <span>{isCurrentWeek ? 'This Week' : 'Today'}</span>
+            <span>{isCurrentWeek ? 'الأسبوع ده' : 'النهاردة'}</span>
           </button>
-          <button className="week-nav-btn" onClick={onNextWeek} aria-label="Next week">
+          <button className="week-nav-btn" onClick={onNextWeek} aria-label="الأسبوع اللي جاي">
             <ChevronRight size={14} strokeWidth={2} />
           </button>
         </div>
@@ -146,10 +157,10 @@ function WeeklyPlanner({
         </div>
 
         <div className="weekly-empty">
-          <span className="weekly-empty-text">No tasks scheduled this week</span>
+          <span className="weekly-empty-text">مفيش مهام متحددة الأسبوع ده</span>
           <button className="weekly-empty-btn" onClick={onThisWeek}>
             <CalendarDays size={12} strokeWidth={1.5} />
-            <span>Go to Today</span>
+            <span>روح للنهاردة</span>
           </button>
         </div>
       </div>
@@ -159,18 +170,18 @@ function WeeklyPlanner({
   return (
     <div className="weekly-planner">
       <div className="week-nav">
-        <button className="week-nav-btn" onClick={onPrevWeek} aria-label="Previous week">
+        <button className="week-nav-btn" onClick={onPrevWeek} aria-label="الأسبوع اللي فات">
           <ChevronLeft size={14} strokeWidth={2} />
         </button>
         <button
           className={`week-nav-label ${isCurrentWeek ? 'current' : ''}`}
           onClick={onThisWeek}
-          aria-label="Go to current week"
+          aria-label="روح للأسبوع الحالي"
         >
           <CalendarDays size={12} strokeWidth={1.5} />
-          <span>{isCurrentWeek ? 'This Week' : 'Today'}</span>
+          <span>{isCurrentWeek ? 'الأسبوع ده' : 'النهاردة'}</span>
         </button>
-        <button className="week-nav-btn" onClick={onNextWeek} aria-label="Next week">
+        <button className="week-nav-btn" onClick={onNextWeek} aria-label="الأسبوع اللي جاي">
           <ChevronRight size={14} strokeWidth={2} />
         </button>
       </div>
@@ -206,20 +217,20 @@ function WeeklyPlanner({
       </div>
 
       <div className="weekly-summary">
-        <div className="weekly-summary-title">WEEKLY</div>
+        <div className="weekly-summary-title">الأسبوع</div>
         <div className="weekly-summary-stats">
           <span className="weekly-stat">
-            <span className="weekly-stat-num">{weekTaskTotal}</span> Tasks
+            <span className="weekly-stat-num">{weekTaskTotal}</span> مهام
           </span>
           <span className="weekly-stat">
-            <span className="weekly-stat-num">{weekCompletedTotal}</span> Completed
+            <span className="weekly-stat-num">{weekCompletedTotal}</span> خلصت
           </span>
           <span className="weekly-stat">
-            <span className="weekly-stat-num">{weekRemainingTotal}</span> Remaining
+            <span className="weekly-stat-num">{weekRemainingTotal}</span> فاضل
           </span>
           {weekOverdueTotal > 0 && (
             <span className="weekly-stat overdue">
-              <span className="weekly-stat-num">{weekOverdueTotal}</span> Overdue
+              <span className="weekly-stat-num">{weekOverdueTotal}</span> متأخر
             </span>
           )}
         </div>
@@ -247,8 +258,7 @@ function WeeklyPlanner({
                 aria-expanded={expanded}
               >
                 <div className="week-day-card-info">
-                  {today && <span className="today-badge">TODAY</span>}
-                  <span className="week-day-card-name">{getShortDayName(day.date)}</span>
+                  {today && <span className="today-badge">النهاردة</span>}
                   <span className="week-day-card-date">{formatDateLong(day.date)}</span>
                 </div>
                 <div className="week-day-card-stats">
@@ -256,7 +266,7 @@ function WeeklyPlanner({
                     <span className="week-day-card-stat">{day.completed}/{day.total}</span>
                   )}
                   {day.overdue > 0 && (
-                    <span className="week-day-card-stat overdue">{day.overdue} overdue</span>
+                    <span className="week-day-card-stat overdue">متأخر {day.overdue}</span>
                   )}
                   <span className={`expand-icon ${expanded ? 'expanded' : ''}`}>‹</span>
                 </div>
@@ -264,33 +274,45 @@ function WeeklyPlanner({
 
               {expanded && (
                 <div className="week-day-card-content">
+                  {(dateLocks[day.dateKey] || []).map((lock) => (
+                    <div className="section-lock" key={`lock-${lock.title}`}>
+                      <Lock size={11} strokeWidth={2} />
+                      <span>
+                        <b>{lock.title}</b> {lockSentence(lock)}
+                      </span>
+                      <span className="section-lock-count">فاضل {lock.remaining}</span>
+                    </div>
+                  ))}
                   {dayTasks.length > 0 ? (
                     <>
                       <div className="weekly-tasks-header">
                         <button
                           className={`weekly-sort-btn ${sortMode !== 'time' ? 'active' : ''}`}
                           onClick={cycleSortMode}
-                          title={`Sort: ${sortMode}`}
+                          title={`الترتيب: ${SORT_LABELS[sortMode]}`}
                         >
                           <ArrowUpDown size={10} strokeWidth={1.5} />
-                          <span>{sortMode}</span>
+                          <span>{SORT_LABELS[sortMode]}</span>
                         </button>
                         <button
                           className="weekly-view-btn"
                           onClick={(e) => { e.stopPropagation(); onSelectDate(day.date); }}
                         >
-                          View in Today
+                          اعرض في النهاردة
                         </button>
                       </div>
                       <div className="weekly-tasks">
                         {sortedTasks.map((task) => {
                           const overdue = isTaskOverdue(task);
+                          const locked = taskLocks.has(taskKey(task));
                           return (
-                            <div key={task.id} className={`weekly-task ${task.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''}`}>
+                            <div key={task.id} className={`weekly-task ${task.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''} ${locked ? 'locked' : ''}`}>
                               <button
                                 className={`weekly-task-check ${task.completed ? 'checked' : ''}`}
                                 onClick={() => onToggle(task.id)}
-                                aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
+                                disabled={locked}
+                                title={locked ? 'اليوم ده مقفول لحد ما تخلصي اليوم اللي قبله' : undefined}
+                                aria-label={task.completed ? 'شيل علامة الإنجاز' : 'علّم كمنجزة'}
                               >
                                 {task.completed && <Check size={9} strokeWidth={3} />}
                               </button>
@@ -311,14 +333,14 @@ function WeeklyPlanner({
                               {task.tags && task.tags.length > 0 && (
                                 <span className="task-tags">
                                   {task.tags.map((tag) => (
-                                    <span key={tag} className="task-tag" title={`Tag: ${tag}`}>
+                                    <span key={tag} className="task-tag" title={`تاج: ${tag}`}>
                                       {tag}
                                     </span>
                                   ))}
                                 </span>
                               )}
                               {task.priority && task.priority !== 'none' && (
-                                <span className={`weekly-task-priority priority-${task.priority}`} title={`Priority: ${task.priority}`}>
+                                <span className={`weekly-task-priority priority-${task.priority}`} title={`الأولوية: ${PRIORITY_LABELS[task.priority] || task.priority}`}>
                                   <Flag size={8} strokeWidth={2} />
                                 </span>
                               )}
@@ -334,7 +356,7 @@ function WeeklyPlanner({
                                 <span
                                   className="weekly-task-time"
                                   onClick={(e) => { e.stopPropagation(); handleStartTimeEdit(task); }}
-                                  title="Click to edit time"
+                                  title="اضغط لتعديل الوقت"
                                 >
                                   {formatTimeDisplay(task.time)}
                                 </span>
@@ -343,14 +365,14 @@ function WeeklyPlanner({
                                 <button
                                   className="weekly-task-action"
                                   onClick={() => handleStartEdit(task)}
-                                  title="Edit"
+                                  title="تعديل"
                                 >
                                   <Pencil size={9} strokeWidth={1.5} />
                                 </button>
                                 <button
                                   className="weekly-task-action delete"
                                   onClick={() => onDelete(task.id)}
-                                  title="Delete"
+                                  title="حذف"
                                 >
                                   <Trash2 size={9} strokeWidth={1.5} />
                                 </button>
@@ -361,7 +383,7 @@ function WeeklyPlanner({
                       </div>
                     </>
                   ) : (
-                    <div className="weekly-day-empty">No tasks</div>
+                    <div className="weekly-day-empty">مفيش مهام</div>
                   )}
                 </div>
               )}

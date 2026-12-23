@@ -4,7 +4,7 @@ function baseName(p) {
   return p.split(/[\\/]/).pop() || p;
 }
 
-function SettingsPanel({ open, soundPath, onSoundChange, onClose, wrapRef }) {
+function SettingsPanel({ open, soundPath, onSoundChange, onTestAlarm, onClose, wrapRef }) {
   useEffect(() => {
     if (!open) return;
     const handleMouseDown = (e) => {
@@ -31,24 +31,32 @@ function SettingsPanel({ open, soundPath, onSoundChange, onClose, wrapRef }) {
 
   return (
     <div className="settings-panel">
-      <div className="settings-panel-title">Settings</div>
+      <div className="settings-panel-title">الإعدادات</div>
       <div className="settings-row">
-        <span className="settings-row-label">Alarm sound</span>
+        <span className="settings-row-label">صوت المنبه</span>
         <span
           className={`alarm-sound-name ${hasCustom ? '' : 'default'}`}
-          title={hasCustom ? soundPath : 'Built-in melody'}
+          title={hasCustom ? soundPath : 'النغمة الافتراضية'}
         >
-          {hasCustom ? baseName(soundPath) : 'Default melody'}
+          {hasCustom ? baseName(soundPath) : 'النغمة الافتراضية'}
         </span>
         <div className="settings-row-buttons">
           <button className="settings-btn" type="button" onClick={handleChoose}>
-            Choose file…
+            اختار ملف
           </button>
           <button className="settings-btn" type="button" onClick={handlePreview} disabled={!hasCustom}>
-            Preview
+            تجربة
           </button>
           <button className="settings-btn" type="button" onClick={() => onSoundChange(null)} disabled={!hasCustom}>
-            Use default
+            الافتراضي
+          </button>
+        </div>
+      </div>
+      <div className="settings-row">
+        <span className="settings-row-label">المنبه</span>
+        <div className="settings-row-buttons">
+          <button className="settings-btn" type="button" onClick={onTestAlarm}>
+            جرّب المنبه
           </button>
         </div>
       </div>

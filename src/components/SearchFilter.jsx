@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { PRIORITY_LABELS, STATUS_LABELS } from '../utils/labels';
 
 const PRIORITY_OPTIONS = ['all', 'none', 'low', 'medium', 'high'];
 const STATUS_OPTIONS = ['all', 'active', 'completed'];
@@ -80,7 +81,7 @@ function SearchFilter({
           <input
             type="text"
             className="search-input"
-            placeholder="Search tasks..."
+            placeholder="ابحث في المهام"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -88,7 +89,7 @@ function SearchFilter({
             <button
               className="search-clear-btn"
               onClick={() => onSearchChange('')}
-              aria-label="Clear search"
+              aria-label="امسح البحث"
             >
               <X size={12} strokeWidth={2} />
             </button>
@@ -98,7 +99,7 @@ function SearchFilter({
           ref={buttonRef}
           className={`filter-toggle-btn ${showFilters ? 'active' : ''} ${activeFilterCount > 0 ? 'has-filters' : ''}`}
           onClick={() => setShowFilters(!showFilters)}
-          title="Filters"
+          title="فلاتر"
           type="button"
         >
           <SlidersHorizontal size={13} strokeWidth={1.5} />
@@ -111,7 +112,7 @@ function SearchFilter({
       {showFilters && (
         <div className="filter-popover" ref={popoverRef}>
           <div className="filter-group">
-            <span className="filter-label">Status</span>
+            <span className="filter-label">الحالة</span>
             <div className="filter-options">
               {STATUS_OPTIONS.map((opt) => (
                 <button
@@ -120,14 +121,14 @@ function SearchFilter({
                   onClick={() => handleFilterChange('status', opt)}
                   type="button"
                 >
-                  {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                  {STATUS_LABELS[opt] || opt}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="filter-group">
-            <span className="filter-label">Priority</span>
+            <span className="filter-label">الأولوية</span>
             <div className="filter-options">
               {PRIORITY_OPTIONS.map((opt) => (
                 <button
@@ -136,21 +137,21 @@ function SearchFilter({
                   onClick={() => handleFilterChange('priority', opt)}
                   type="button"
                 >
-                  {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                  {opt === 'all' ? 'الكل' : PRIORITY_LABELS[opt] || opt}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="filter-group">
-            <span className="filter-label">Section</span>
+            <span className="filter-label">القسم</span>
             <div className="filter-options">
               <button
                 className={`filter-option ${filters.section === 'all' ? 'active' : ''}`}
                 onClick={() => handleFilterChange('section', 'all')}
                 type="button"
               >
-                All
+                الكل
               </button>
               {sections.map((s) => (
                 <button
@@ -166,35 +167,35 @@ function SearchFilter({
           </div>
 
           <div className="filter-group">
-            <span className="filter-label">Overdue</span>
+            <span className="filter-label">المتأخر</span>
             <div className="filter-options">
               <button
                 className={`filter-option ${filters.overdue === 'all' ? 'active' : ''}`}
                 onClick={() => handleFilterChange('overdue', 'all')}
                 type="button"
               >
-                All
+                الكل
               </button>
               <button
                 className={`filter-option ${filters.overdue === 'overdue' ? 'active' : ''}`}
                 onClick={() => handleFilterChange('overdue', 'overdue')}
                 type="button"
               >
-                Overdue
+                متأخر
               </button>
             </div>
           </div>
 
           {(tags.length > 0 || selectedTags.length > 0) && (
             <div className="filter-group">
-              <span className="filter-label">Tags</span>
+              <span className="filter-label">تاجات</span>
               <div className="filter-options">
                 <button
                   className={`filter-option ${selectedTags.length === 0 ? 'active' : ''}`}
                   onClick={() => handleFilterChange('tags', [])}
                   type="button"
                 >
-                  All
+                  الكل
                 </button>
                 {tags.map((tag) => {
                   const selected = selectedTags.some(
@@ -217,7 +218,7 @@ function SearchFilter({
 
           {hasActiveFilters && (
             <button className="filter-clear-all" onClick={handleClearAll} type="button">
-              Clear Filters
+              امسح الفلاتر
             </button>
           )}
         </div>

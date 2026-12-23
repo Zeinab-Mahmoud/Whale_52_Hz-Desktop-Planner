@@ -34,34 +34,14 @@ export function toTime24(hour, minute, period) {
   return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
+/** Arabic 12-hour labels for the two periods. */
+export const PERIOD_LABELS = { AM: 'ص', PM: 'م' };
+
 /**
- * Format time string for display: "02:30 PM"
+ * Format time string for display: "02:30 م"
  */
 export function formatTimeDisplay(timeStr) {
   if (!timeStr) return '';
   const { hour, minute, period } = parseTime(timeStr);
-  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${period}`;
-}
-
-/**
- * Convert legacy time format (e.g., "02:30 PM") to 24h format
- */
-export function migrateLegacyTime(timeStr) {
-  if (!timeStr) return '';
-
-  // Already in HH:MM format
-  if (/^\d{1,2}:\d{2}$/.test(timeStr)) {
-    return timeStr;
-  }
-
-  // AM/PM format
-  const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (match) {
-    const hour = parseInt(match[1], 10);
-    const minute = parseInt(match[2], 10);
-    const period = match[3].toUpperCase();
-    return toTime24(hour, minute, period);
-  }
-
-  return '';
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${PERIOD_LABELS[period]}`;
 }
