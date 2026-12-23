@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Alarm</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #111827;
+      color: #F9FAFB;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .alarm-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #F87171;
+      text-transform: uppercase;
+    }
+
+    .alarm-title {
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .alarm-time {
+      font-size: 13px;
+      color: #9CA3AF;
+      display: none;
+    }
+
+    .alarm-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      padding: 9px 22px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-snooze {
+      background: rgba(255, 255, 255, 0.08);
+      color: #E5E7EB;
+    }
+
+    .btn-snooze:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-stop {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .btn-stop:hover {
+      background: #1D4ED8;
+      border-color: #1D4ED8;
+    }
+  </style>
+</head>
+<body>
+  <div class="alarm-label">Alarm</div>
+  <div class="alarm-title" id="alarm-title">Reminder</div>
+  <div class="alarm-time" id="alarm-time"></div>
+  <div class="alarm-actions">
+    <button class="btn btn-snooze" id="btn-snooze">Snooze 5m</button>
+    <button class="btn btn-stop" id="btn-stop">Stop</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const title = params.get('title');
+    const time = params.get('time');
+    if (title) document.getElementById('alarm-title').textContent = title;
+    if (time) {
+      const timeEl = document.getElementById('alarm-time');
+      timeEl.textContent = time;
+      timeEl.style.display = 'block';
+    }
+
+    // Generated tone via Web Audio — no audio asset path to break in the build
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    let beepTimer = null;
+    let customAudio = null;
+
+    function beep() {
+      if (ctx.state === 'closed') return;
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    }
+
+    function startMelody() {
+      if (beepTimer) return;
+      beep();
+      beepTimer = setInterval(beep, 700);
+    }
+
+    function startCustomSound(href) {
+      customAudio = new Audio(href);
+      customAudio.loop = true;
+      let fellBack = false;
+      const fallBackToMelody = (reason) => {
+        if (fellBack) return;
+        fellBack = true;
+        console.warn('[Alarm] Custom alarm sound failed (' + reason + '), falling back to default melody:', href);
+        if (customAudio) {
+          customAudio.pause();
+          customAudio = null;
+        }
+        startMelody();
+      };
+      customAudio.addEventListener('error', () => fallBackToMelody('load error'), { once: true });
+      customAudio.play().catch((err) => {
+        fallBackToMelody('play error: ' + (err && err.message ? err.message : err));
+      });
+    }
+
+    const soundParam = params.get('sound');
+    if (soundParam) {
+      startCustomSound(soundParam);
+    } else {
+      startMelody();
+    }
+
+    function shutdown() {
+      if (beepTimer) {
+        clearInterval(beepTimer);
+        beepTimer = null;
+      }
+      if (customAudio) {
+        customAudio.pause();
+        customAudio = null;
+      }
+      if (ctx && ctx.state !== 'closed') ctx.close();
+    }
+    window.addEventListener('pagehide', shutdown);
+
+    document.getElementById('btn-stop').addEventListener('click', () => {
+      shutdown();
+      if (window.electronAPI) window.electronAPI.stopAlarm();
+    });
+
+    document.getElementById('btn-snooze').addEventListener('click', () => {
+      shutdown();
+      if (window.electronAPI) window.electronAPI.snoozeAlarm(5);
+    });
+  </script>
+</body>
+</html>

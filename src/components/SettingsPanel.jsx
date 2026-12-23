@@ -1,0 +1,59 @@
+import { useEffect } from 'react';
+
+function baseName(p) {
+  return p.split(/[\\/]/).pop() || p;
+}
+
+function SettingsPanel({ open, soundPath, onSoundChange, onClose, wrapRef }) {
+  useEffect(() => {
+    if (!open) return;
+    const handleMouseDown = (e) => {
+      if (wrapRef && wrapRef.current && !wrapRef.current.contains(e.target)) onClose();
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [open, onClose, wrapRef]);
+
+  if (!open) return null;
+
+  const hasCustom = Boolean(soundPath);
+
+  const handleChoose = async () => {
+    if (!window.electronAPI || typeof window.electronAPI.pickSound !== 'function') return;
+    const chosen = await window.electronAPI.pickSound();
+    if (chosen) onSoundChange(chosen);
+  };
+
+  const handlePreview = () => {
+    if (!hasCustom || !window.electronAPI || typeof window.electronAPI.previewSound !== 'function') return;
+    window.electronAPI.previewSound(soundPath);
+  };
+
+  return (
+    <div className="settings-panel">
+      <div className="settings-panel-title">Settings</div>
+      <div className="settings-row">
+        <span className="settings-row-label">Alarm sound</span>
+        <span
+          className={`alarm-sound-name ${hasCustom ? '' : 'default'}`}
+          title={hasCustom ? soundPath : 'Built-in melody'}
+        >
+          {hasCustom ? baseName(soundPath) : 'Default melody'}
+        </span>
+        <div className="settings-row-buttons">
+          <button className="settings-btn" type="button" onClick={handleChoose}>
+            Choose file…
+          </button>
+          <button className="settings-btn" type="button" onClick={handlePreview} disabled={!hasCustom}>
+            Preview
+          </button>
+          <button className="settings-btn" type="button" onClick={() => onSoundChange(null)} disabled={!hasCustom}>
+            Use default
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default SettingsPanel;

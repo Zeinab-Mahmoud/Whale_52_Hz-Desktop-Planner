@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Preview</title>
+  <style>
+    html, body { margin: 0; background: transparent; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const src = params.get('src');
+    const parsedMs = parseInt(params.get('ms') || '4000', 10);
+    const ms = Number.isFinite(parsedMs) ? Math.min(Math.max(parsedMs, 500), 15000) : 4000;
+
+    function closeWindow() {
+      try { window.close(); } catch (e) { /* ignore */ }
+    }
+
+    if (!src) {
+      closeWindow();
+    } else {
+      const audio = new Audio(src);
+      audio.addEventListener('error', () => {
+        console.warn('[Preview] Failed to load sound:', src);
+        closeWindow();
+      }, { once: true });
+      audio.play().catch((err) => {
+        console.warn('[Preview] Playback failed:', err && err.message ? err.message : err);
+        closeWindow();
+      });
+      setTimeout(closeWindow, ms);
+    }
+  </script>
+</body>
+</html>

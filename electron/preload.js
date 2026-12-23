@@ -11,5 +11,26 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   quitApp: () => {
     ipcRenderer.send('quit-app');
+  },
+  remindersSync: (tasks) => {
+    ipcRenderer.send('reminders:sync', tasks);
+  },
+  testAlarm: () => {
+    ipcRenderer.send('alarm:test');
+  },
+  stopAlarm: () => {
+    ipcRenderer.send('alarm:stop');
+  },
+  snoozeAlarm: (min) => {
+    ipcRenderer.send('alarm:snooze', min);
+  },
+  pickSound: () => {
+    return ipcRenderer.invoke('alarm:pickSound');
+  },
+  previewSound: (filePath) => {
+    return ipcRenderer.invoke('alarm:previewSound', filePath);
+  },
+  syncAlarmSound: (filePath) => {
+    ipcRenderer.send('alarm:syncSound', filePath);
   }
 });

@@ -1,15 +1,17 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Plus, Flag, Repeat } from 'lucide-react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Plus, Flag, Repeat, Settings } from 'lucide-react';
 import Clock from './components/Clock';
 import Section from './components/Section';
 import AddSection from './components/AddSection';
 import WeeklyPlanner from './components/WeeklyPlanner';
 import SearchFilter from './components/SearchFilter';
+import SettingsPanel from './components/SettingsPanel';
 import useTasks from './hooks/useTasks';
 import { isToday, formatDateLong, isTomorrow, formatUpcomingDate } from './utils/dateUtils';
 import { isTaskOverdue } from './utils/reminderManager';
 import { formatTimeDisplay } from './utils/timeUtils';
 import { collectTags, taskHasAllTags } from './utils/tagUtils';
+import { loadSettings, saveSettings } from './utils/settingsStorage';
 
 const DEFAULT_FILTERS = {
   status: 'all',
@@ -30,6 +32,9 @@ function App() {
     overdue: 'all',
     tags: [],
   });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [alarmSoundPath, setAlarmSoundPath] = useState(() => loadSettings().alarmSoundPath);
+  const settingsWrapRef = useRef(null);
 
   const {
     selectedDaySections,
@@ -145,6 +150,19 @@ function App() {
     }
   }, [focusTaskInputSectionId]);
 
+  useEffect(() => {
+    if (window.electronAPI && typeof window.electronAPI.remindersSync === 'function') {
+      window.electronAPI.remindersSync(allTasks);
+    }
+  }, [allTasks]);
+
+  useEffect(() => {
+    saveSettings({ alarmSoundPath });
+    if (window.electronAPI && typeof window.electronAPI.syncAlarmSound === 'function') {
+      window.electronAPI.syncAlarmSound(alarmSoundPath || '');
+    }
+  }, [alarmSoundPath]);
+
   const upcomingByDate = {};
   upcomingTasks.forEach((task) => {
     if (!upcomingByDate[task.date]) {
@@ -188,6 +206,31 @@ function App() {
           >
             Weekly
           </button>
+          <button
+            className="test-alarm-btn"
+            title="Test the alarm window and sound"
+            onClick={() => {
+              if (window.electronAPI) window.electronAPI.testAlarm();
+            }}
+          >
+            Test Alarm
+          </button>
+          <div className="settings-wrap" ref={settingsWrapRef}>
+            <button
+              className={`settings-icon-btn ${settingsOpen ? 'active' : ''}`}
+              title="Settings"
+              onClick={() => setSettingsOpen((o) => !o)}
+            >
+              <Settings size={13} strokeWidth={2} />
+            </button>
+            <SettingsPanel
+              open={settingsOpen}
+              soundPath={alarmSoundPath}
+              onSoundChange={setAlarmSoundPath}
+              onClose={() => setSettingsOpen(false)}
+              wrapRef={settingsWrapRef}
+            />
+          </div>
         </div>
 
         {activeView === 'today' && (

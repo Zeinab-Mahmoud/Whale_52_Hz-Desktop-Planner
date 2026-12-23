@@ -1,10 +1,14 @@
-const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { showAlarm, stopAlarm, snoozeAlarm, setAlarmSound } = require('./alarmManager');
+const { syncReminders } = require('./reminderScheduler');
 
 let mainWindow;
 let tray = null;
 let isQuitting = false;
+let previewWindow = null;
 
 process.on('uncaughtException', (err) => {
   console.error('[FATAL] Uncaught exception:', err);
@@ -14,6 +18,7 @@ process.on('unhandledRejection', (reason) => {
 });
 
 app.setAppUserModelId('com.whale52hz.desktopplanner');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 const gotTheLock = app.requestSingleInstanceLock();
 
@@ -222,6 +227,82 @@ if (!gotTheLock) {
     ipcMain.on('quit-app', () => {
       isQuitting = true;
       app.quit();
+    });
+
+    ipcMain.on('reminders:sync', (event, tasks) => {
+      syncReminders(tasks);
+    });
+
+    ipcMain.on('alarm:test', () => {
+      showAlarm({ title: 'Test Alarm', time: '' });
+    });
+
+    ipcMain.on('alarm:stop', () => {
+      stopAlarm();
+    });
+
+    ipcMain.on('alarm:snooze', (event, min) => {
+      snoozeAlarm(min);
+    });
+
+    ipcMain.handle('alarm:pickSound', async () => {
+      try {
+        const options = {
+          title: 'Choose alarm sound',
+          properties: ['openFile'],
+          filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }],
+        };
+        const result = mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options);
+        if (result.canceled || !result.filePaths || !result.filePaths.length) return null;
+        return result.filePaths[0];
+      } catch (err) {
+        console.error('[Main] alarm:pickSound failed:', err);
+        return null;
+      }
+    });
+
+    ipcMain.handle('alarm:previewSound', (event, filePath) => {
+      if (!filePath || typeof filePath !== 'string') return false;
+      if (!fs.existsSync(filePath)) {
+        console.warn('[Main] alarm:previewSound: file not found:', filePath);
+        return false;
+      }
+      try {
+        if (previewWindow && !previewWindow.isDestroyed()) previewWindow.destroy();
+        const win = new BrowserWindow({
+          width: 240,
+          height: 120,
+          show: false,
+          frame: false,
+          skipTaskbar: true,
+          webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: false,
+          },
+        });
+        previewWindow = win;
+        win.on('closed', () => {
+          if (previewWindow === win) previewWindow = null;
+        });
+        win.loadFile(path.join(__dirname, 'preview.html'), {
+          query: { src: pathToFileURL(filePath).href, ms: '4000' },
+        });
+        // safety net: never leave a preview window around
+        setTimeout(() => {
+          if (win && !win.isDestroyed()) win.destroy();
+        }, 6000);
+        return true;
+      } catch (err) {
+        console.error('[Main] alarm:previewSound failed:', err);
+        return false;
+      }
+    });
+
+    ipcMain.on('alarm:syncSound', (event, filePath) => {
+      setAlarmSound(filePath);
     });
   });
 
