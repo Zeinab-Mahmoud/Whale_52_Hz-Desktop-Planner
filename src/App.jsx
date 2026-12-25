@@ -201,8 +201,8 @@ function App() {
   }, []);
 
   // Fallback trigger: a frameless window that never took focus never emits
-  // 'blur', so also poll document.hasFocus(). Collapse after two misses in a
-  // row (~1.2s) so a native dialog or a quick alt-tab doesn't collapse it.
+  // 'blur', so also poll document.hasFocus(). One miss is enough (~300ms); the
+  // native-dialog and alarm guards live in the main process.
   useEffect(() => {
     if (shellMode !== 'expanded') return undefined;
     const api = window.electronAPI;
@@ -224,7 +224,7 @@ function App() {
         return;
       }
       misses += 1;
-      if (misses < 2) return;
+      if (misses < 1) return;
       misses = 0;
       if (api && typeof api.requestCollapse === 'function') {
         api.requestCollapse('focus poll');
@@ -232,7 +232,7 @@ function App() {
         setShellMode('collapsed');
         setSettingsOpen(false);
       }
-    }, 600);
+    }, 300);
     return () => window.clearInterval(id);
   }, [shellMode]);
 

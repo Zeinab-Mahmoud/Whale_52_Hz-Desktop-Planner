@@ -21,6 +21,8 @@ process.on('unhandledRejection', (reason) => {
 
 app.setAppUserModelId('com.whale52hz.desktopplanner');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Helps per-pixel transparency survive on compositors that need to be told.
+app.commandLine.appendSwitch('enable-transparent-visuals');
 
 const gotTheLock = app.requestSingleInstanceLock();
 
@@ -79,6 +81,7 @@ if (!gotTheLock) {
       y: winY,
       frame: false,
       transparent: true,
+      backgroundColor: '#00000000',
       resizable: false,
       alwaysOnTop: false,
       skipTaskbar: true,
