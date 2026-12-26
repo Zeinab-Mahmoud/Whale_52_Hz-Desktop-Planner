@@ -260,15 +260,20 @@ function App() {
     }
     const el = shellRef.current;
     if (!el) return undefined;
+    // Measure the .panel card, not .shell: .shell's min-height:100vh pins it to
+    // the window, so it can't report shrinkage after switching to a shorter tab
+    // (the window kept the tall tab's height and left a transparent gap).
+    const panel = el.querySelector('.panel');
+    const target = panel || el;
     const send = () => {
-      const h = Math.ceil(el.getBoundingClientRect().height);
+      const h = Math.ceil(target.getBoundingClientRect().height);
       if (!h || h === lastSentHeight.current) return;
       lastSentHeight.current = h;
       api.shellResize(true, h);
     };
     send();
     const ro = new ResizeObserver(send);
-    ro.observe(el);
+    ro.observe(target);
     return () => ro.disconnect();
   }, [shellMode]);
 
